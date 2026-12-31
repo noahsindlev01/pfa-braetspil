@@ -6,8 +6,8 @@ if(!process.env.BASE)http.createServer((q,r)=>{const u=q.url.split('?')[0];fs.re
 (async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let bad=0;
 for(const only of process.env.BASE?['']:['','emqx','hivemq']){
  const pg=async()=>{const p=await(await b.newContext({viewport:{width:384,height:740}})).newPage();p.on('pageerror',e=>{console.log('fejl',e.message);bad++});return p};
- const a=await pg();await a.goto(base+'?rum=test'+Math.random().toString(36).slice(2)+(process.env.BASE?'':'&live'+(only?'&only='+only:'')));const url=a.url(),ps=[a,await pg(),await pg()];
- for(const p of ps.slice(1))await p.goto(url);
+ const a=await pg();await a.goto(base+(process.env.BASE?'':'?live=1'+(only?'&only='+only:'')));await a.click('#create');await a.waitForSelector('#name');const url=a.url(),ps=[a,await pg(),await pg()];
+ const code=new URL(url).searchParams.get('rum');for(const p of ps.slice(1)){await p.goto(base+(process.env.BASE?'':'?live=1'+(only?'&only='+only:'')));await p.fill('#code',code.toLowerCase());await p.click('#codeform button');await p.waitForSelector('#name')}
  for(const[i,p]of ps.entries()){await p.fill('#name','Test'+i);await p.click('#jbtn')}
  const t0=Date.now();let n;do{await W(500);n=await Promise.all(ps.map(p=>p.locator('#ppl li').count()))}while(!n.every(x=>x===3)&&Date.now()-t0<30000);console.log('alle samlet efter',(Date.now()-t0)/1000,'s, status:',await Promise.all(ps.map(p=>p.textContent('#note'))));
  for(const p of ps)await p.click('#close');
