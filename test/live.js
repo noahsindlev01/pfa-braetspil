@@ -12,7 +12,7 @@ for(const only of process.env.BASE?['']:['','emqx','hivemq']){
  const t0=Date.now();let n;do{await W(500);n=await Promise.all(ps.map(p=>p.locator('#ppl li').count()))}while(!n.every(x=>x===3)&&Date.now()-t0<30000);console.log('alle samlet efter',(Date.now()-t0)/1000,'s, status:',await Promise.all(ps.map(p=>p.textContent('#note'))));
  for(const p of ps)await p.click('#close');
  let ok=n.every(x=>x===3);
- if(ok){await ps[1].click('#act');await W(2500);const r=[];for(const p of ps)if((await p.textContent('#act'))==='Slå med terningen')r.push(p);
+ if(ok){await ps[1].click('#act');await W(2500);const r=[];for(const p of ps)if((await p.textContent('#act'))==='Slå med terningerne')r.push(p);
   if(r.length===1){const t=Date.now();await r[0].click('#act');let T;for(let i=0;i<50;i++){await W(500);T=await Promise.all(ps.map(p=>p.textContent('#ctitle')));if(T.every(x=>x&&x===T[0]))break}console.log('kort hos alle efter',(Date.now()-t)/1000,'s');ok=T.every(x=>x&&x===T[0]);console.log(T)
    // en, der kommer sent, skal få hele spillet
    const l=await pg();await l.goto(url);let c=0;for(let i=0;i<50&&c<3;i++){await W(500);c=await l.locator('#ppl li').count()}console.log('sen gæst ser',c);ok=ok&&c===3}else{ok=false;console.log('antal med tur',r.length)}}

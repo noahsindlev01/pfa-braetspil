@@ -28,9 +28,8 @@ main{height:100%;height:100dvh;max-width:560px;margin:auto;display:flex;flex-dir
 #board{flex:1;min-height:0;width:100%;touch-action:manipulation}
 #board .cell{cursor:pointer}
 #board text,.key text{font-family:"Titan One",Impact,sans-serif;text-anchor:middle;dominant-baseline:central}
-.pc{transition:transform .2s ease-out}
-#die.spin{animation:spin .55s linear;transform-box:fill-box;transform-origin:center}
-@keyframes spin{to{transform:rotate(720deg)}}
+.pc{transition:transform .14s ease-out}
+#die{cursor:pointer}
 .mine{animation:pulse 1s infinite alternate}
 @keyframes pulse{from{stroke-width:.05}to{stroke-width:.14}}
 #who{text-align:center;font-weight:800;font-size:18px;overflow-wrap:anywhere}
@@ -73,7 +72,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index
 <body>
 <main>
  <div class="top"><h1 id="head">Kollegiespillet</h1><button id="menu">Spillere og menu</button></div>
- <svg id="board" viewBox="-.2 -.2 10.4 16.4" role="img" aria-label="Spillebræt formet som kollegiet set oppefra"></svg>
+ <svg id="board" viewBox="-.2 -.2 12.4 18.4" role="img" aria-label="Spillebræt formet som kollegiet set oppefra"></svg>
  <p id="who" aria-live="polite"></p><p id="note"></p>
  <div class="row"><button class="go" id="act"></button><button id="skip" hidden></button></div>
 </main>
@@ -98,7 +97,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index
   <button class="go" id="close">Til brættet</button>
   <div class="two" id="ctl"><button id="finish">Slut spillet</button><button id="reset">Start forfra</button></div>
   <h3>Sådan spiller I</h3>
-  <p>Slå med terningen, når det er din tur, og gør, hvad feltet siger. Banen følger bygningen: rundt om den ene gård, over gangbroen, rundt om den anden gård og tilbage over den anden gangbro. Den første, der er tilbage ved indgangen, vinder.</p>
+  <p>Slå med begge terninger, når det er din tur, og gør, hvad feltet siger. Banen følger bygningen: rundt om den ene gård, over gangbroen, rundt om den anden gård og tilbage over den anden gangbro. Den første, der er tilbage ved indgangen, vinder.</p>
   <p>Man må altid sige pas, og spillet virker lige så godt uden alkohol. Den, der står for fyrværkeriet, venter med at drikke.</p>
   <div class="key" id="key"></div>
   <button class="link" id="leave">Skift til et andet spil</button>
@@ -2410,10 +2409,10 @@ var qrcode = function() {
 </script>
 <script>
 {
-const $=i=>document.getElementById(i), rnd=n=>Math.floor(Math.random()*n), pick=a=>a[rnd(a.length)];
+const $=i=>document.getElementById(i), rnd=n=>{const u=new Uint32Array(1),m=2**32-2**32%n;do crypto.getRandomValues(u);while(u[0]>=m);return u[0]%n}, pick=a=>a[rnd(a.length)];
 const LOCALHOST=location.hostname==='localhost', LOCAL=!LOCALHOST&&(location.protocol!=='https:'||/claude/.test(location.hostname));
 const TESTSRV=LOCALHOST&&!/live/.test(location.search), BROKERS=TESTSRV?['ws://localhost:9001']:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'].filter(u=>!LOCALHOST||u.includes(new URLSearchParams(location.search).get('only')||''));
-const MID=Date.UTC(2026,11,31,23), END=60;
+const MID=Date.UTC(2026,11,31,23), END=68;
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const uid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
 
@@ -2442,7 +2441,7 @@ frem:['Gangbro','#3a3d4d','frem','Gå frem eller tilbage, og gør, hvad det nye 
 udp:['Udpeg en','#8fe3b0','udp','Vælg en, som det går ud over'],
 shot:['Nytårsraket','#ff4a2b','shot','Et lille shot. Vand eller sodavand tæller også'],
 igen:['Slå igen','#fff','igen','Tag en tur mere']};
-const UNIQ='start d1 svar kok g2 peg udp bombe fit dyst vand aldrig alle d2 shot regel bar peg dyst frem bag svar alle udp bombe mus d2 dyst g3 aldrig bog udp vask peg vand igen alle d3 regel svar bombe g2 kok dyst shot frem bag aldrig vand udp svar bombe'.split(' ');
+const UNIQ='start d1 svar kok g2 peg udp bombe fit alle dyst vand aldrig mus d2 shot regel bar peg dyst svar frem bag alle udp bombe g2 d2 dyst aldrig g3 bog udp vask peg vand igen alle bombe d3 regel svar fit g2 kok dyst shot peg aldrig bar alle frem bag aldrig vand udp svar igen bombe dyst'.split(' ');
 const CARDS={
 peg:['ligner en, der har en hemmelig plan','ville være den bedste skurk i en film','har brudt flest nytårsforsætter','først falder i søvn i aften','har stillet den mest beskidte gryde i fælleskøkkenet','ville klare sig dårligst uden telefon i en uge','kommer for sent til sit eget bryllup','har købt det dummeste i 2026','ville overleve længst i en zombiefilm','oftest siger "jeg er på vej" fra sengen','har sendt flest beskeder til den forkerte','ville blive kendt ved et uheld','synger højest og kan mindst af teksten','har glemt sit vasketøj i maskinen flest gange','bestiller mad igen inden klokken to i nat','låner mest og afleverer mindst','har hørt musik højest på en hverdag','ville blive den strengeste vicevært'],
 aldrig:['spist noget fra fælleskøkkenet, der ikke var mit','holdt et nytårsforsæt hele året','ladet som om jeg ikke var hjemme, da nogen bankede på','sovet hen over midnat nytårsaften','givet en gave videre, som jeg selv havde fået','meldt afbud med en løgn','sendt en besked om nogen til den person, den handlede om','låst mig selv ude','sovet over mig til en eksamen','lyttet med gennem væggen','ladet opvasken stå, til en anden tog den','googlet mig selv','ladet som om jeg havde set en serie, alle talte om','afleveret en opgave i sidste minut'],
@@ -2459,10 +2458,10 @@ fit:['Tag ti squats, eller drik [3]. De andre tæller højt.','Hold planken i 20
 bar:['Fredagsbaren er åben. Alle skåler, og {a} udbringer skålen.','Fredagsbaren er åben. {a} vælger en, der skal drikke [2] sammen med {a}.','Fredagsbaren er åben. Alle finder en at skåle med. Er der en til overs, drikker den [2].']};
 
 // ---------- bræt ----------
-// Formen er tegnet efter luftfotoet: to firkanter på 7 x 7 felter, forskudt en halv firkant og bundet sammen af to gangbroer.
+// Formen er tegnet efter luftfotoet: to firkanter på 8 x 8 felter, forskudt en halv firkant og bundet sammen af to gangbroer.
 // Koordinater er som på kortet. turn() drejer dem en kvart omgang, så felterne bliver store nok på en telefon.
-const turn=([x,y])=>[9-y,x], PLAN=[];{let x=3,y=0;const l=(X,Y)=>{while(x!==X||y!==Y){PLAN.push([x,y]);x+=Math.sign(X-x);y+=Math.sign(Y-y)}};
- for(const c of[[0,0],[0,6],[6,6],[6,3],[9,3],[9,9],[15,9],[15,3],[9,3],[9,6],[6,6],[6,0],[3,0]])l(...c)}
+const turn=([x,y])=>[11-y,x], PLAN=[];{let x=3,y=0;const l=(X,Y)=>{while(x!==X||y!==Y){PLAN.push([x,y]);x+=Math.sign(X-x);y+=Math.sign(Y-y)}};
+ for(const c of[[0,0],[0,7],[7,7],[7,4],[10,4],[10,11],[17,11],[17,4],[10,4],[10,7],[7,7],[7,0],[3,0]])l(...c)}
 const PATH=PLAN.map(turn), TRACK=[];{const m={};let i=0;for(const c of PLAN)TRACK.push(m[c]??=UNIQ[i++])}
 const ICON={
 peg:'<path d="M9 21v-6l-3-4 2-1 2 2V3h3v7l6 2v5l-2 4z"/>',
@@ -2483,27 +2482,38 @@ igen:'<path d="M3 3h18v18H3zM8 6a2 2 0 100 4 2 2 0 000-4zm8 8a2 2 0 100 4 2 2 0 
 const face=(t,x,y)=>{const c=F[t],dark=t==='frem'||t==='bag',ink=dark?'#fff':'#0f1266',g=c[2];
  return `<rect x="${x+.04}" y="${y+.04}" width=".92" height=".92" rx=".14" fill="${c[1]}"/>`+(g===''?'':ICON[g]?`<svg x="${x+.2}" y="${y+.2}" width=".6" height=".6" viewBox="0 0 24 24" fill="${ink}" color="${ink}">${ICON[g]}</svg>`:`<text x="${x+.5}" y="${y+.52}" font-size="${g.length>1?.36:.52}" fill="${ink}">${g}</text>`)};
 const tree=(x,y,r)=>`<ellipse cx="${x+.1}" cy="${y+.14}" rx="${r}" ry="${r}" fill="#0a3b2a" opacity=".45"/><circle cx="${x}" cy="${y}" r="${r}" fill="#1f7a4d"/><circle cx="${x-r*.25}" cy="${y-r*.3}" r="${r*.6}" fill="#36a368"/>`;
-{let h='<g transform="matrix(0 1 -1 0 10 0)">';
+{let h='<g transform="matrix(0 1 -1 0 12 0)">';
  // Toldbodgade og stien rundt om
- h+='<path d="M4.500-1.800C9-.6 12.500.3 17.500 2.300" fill="none" stroke="#3a3f8f" stroke-width="1.700"/><path d="M4.500-1.800C9-.6 12.500.3 17.500 2.300" fill="none" stroke="#dfe0ff" stroke-width=".07" stroke-dasharray=".5 .4"/><path d="M-1 7.900C3 8.300 4 9.800 7.500 9.900" fill="none" stroke="#3a3f8f" stroke-width=".5"/>';
+ h+='<path d="M5-2.300C10-1 14 .1 19.500 2.400" fill="none" stroke="#3a3f8f" stroke-width="1.700"/><path d="M5-2.300C10-1 14 .1 19.500 2.400" fill="none" stroke="#dfe0ff" stroke-width=".07" stroke-dasharray=".5 .4"/><path d="M-1 9.300C3 9.700 5 11.200 8.600 11.400" fill="none" stroke="#3a3f8f" stroke-width=".5"/>';
  // blokkene: [x,y,b,h] i felter. Mellem dem ligger de smalle gangbroer
- const B=[[0,0,2,1],[0,0,1,3],[3,0,4,1],[6,0,1,6],[0,4,1,3],[0,6,3,1],[4,6,3,1],[9,3,3,1],[13,3,3,1],[15,3,1,3],[15,7,1,3],[13,9,3,1],[9,5,1,5],[9,9,3,1]];
- const W=[[2,0,1,1],[0,3,1,1],[3,6,1,1],[12,3,1,1],[15,6,1,1],[12,9,1,1],[9,4,1,1],[7,3,2,1],[7,6,2,1]];
+ const B=[[0,0,2,1],[0,0,1,3],[3,0,5,1],[7,0,1,7],[0,4,1,4],[0,7,4,1],[5,7,3,1],[10,4,4,1],[15,4,3,1],[17,4,1,4],[17,9,1,3],[15,11,3,1],[10,6,1,6],[10,11,4,1]];
+ const W=[[2,0,1,1],[0,3,1,1],[4,7,1,1],[14,4,1,1],[17,8,1,1],[14,11,1,1],[10,5,1,1],[8,4,2,1],[8,7,2,1]];
  const R=(a,g,c,o='')=>a.map(([x,y,w,t])=>`<rect x="${x-g}" y="${y-g}" width="${w+2*g}" height="${t+2*g}" fill="${c}" ${o}/>`).join('');
- h+=R([[1,1,5,5],[10,4,5,5],[7,4,2,2]],0,'#dccfb4');
+ h+=R([[1,1,6,6],[11,5,6,6],[8,5,2,2]],0,'#dccfb4');
  // grønne bede i gårdene
- h+='<g fill="#2c8f5a"><path d="M1 1h1.900C2.700 2 2.300 2.300 1 2.500zM1 3.600C2.300 3.700 2.400 5 2.200 6H1zM4 1h2v1.600C5 2.700 4.200 2 4 1zM6 4.300C5 4.300 4.300 5 4.300 6H6z"/><path d="M10 4h2C12 5 11.200 5.600 10 5.700zM13.200 4H15v2.200C13.900 6 13.300 5.200 13.200 4zM10 7.200C11 7.300 11.700 8 11.700 9H10zM13.400 9C13.500 8.100 14.100 7.600 15 7.600V9z"/><path d="M7 4h.6v2H7z"/></g>';
+ h+='<g fill="#2c8f5a"><path transform="translate(-.2 -.2) scale(1.2)" d="M1 1h1.900C2.700 2 2.300 2.300 1 2.500zM1 3.600C2.300 3.700 2.400 5 2.200 6H1zM4 1h2v1.600C5 2.700 4.200 2 4 1zM6 4.300C5 4.300 4.300 5 4.300 6H6z"/><path transform="translate(-1 .2) scale(1.2)" d="M10 4h2C12 5 11.200 5.600 10 5.700zM13.200 4H15v2.200C13.900 6 13.300 5.200 13.200 4zM10 7.200C11 7.300 11.700 8 11.700 9H10zM13.400 9C13.500 8.100 14.100 7.600 15 7.600V9z"/><path d="M8 5h.7v2H8z"/></g>';
  h+=`<g transform="translate(.18 -.12)">${R([...B,...W],.1,'#0b0e63')}</g>`+R(B,.1,'#e4dbcb')+R(W,-.02,'#3a3d4d')+'</g>';
- h+='<text transform="translate(8.950 11.400) rotate(99)" font-size=".5" fill="#fff" style="font-weight:400">Toldbodgade</text>';
+ h+='<text transform="translate(10.550 12.600) rotate(100)" font-size=".5" fill="#fff" style="font-weight:400">Toldbodgade</text>';
  const tr=(x,y,q)=>{const[a,b]=turn([x-.5,y-.5]);h+=tree(a+.5,b+.5,q)};
- for(const t of[[1.500,1.600,.3],[5.500,1.600,.28],[5.400,5.400,.32],[1.500,5.300,.3],[10.600,4.700,.32],[14.400,4.600,.3],[10.600,8.400,.3],[14.500,8.500,.3],[2,8.900,.55],[.4,9.500,.4],[4.200,9.200,.35],[6.300,8.300,.42],[7.900,7.900,.28],[8.300,1.300,.4],[9.800,1.900,.33],[11.500,2.300,.25],[14.900,-.05,.45],[13,-.1,.35],[15.700,.6,.3]])tr(...t);
+ for(const t of[[1.600,1.700,.34],[6.400,1.700,.3],[6.300,6.300,.36],[1.600,6.200,.32],[11.700,5.700,.36],[16.300,5.700,.32],[11.700,10.200,.34],[16.400,10.300,.32],[2.200,10.400,.6],[.5,11,.42],[4.600,10.200,.38],[7.200,9.300,.45],[9,9,.3],[9.300,1.700,.42],[11,2.600,.34],[13,2.900,.26],[16.800,.3,.48],[14.900,.2,.36],[17.600,1.100,.3]])tr(...t);
  const seen={};PATH.forEach(([x,y],i)=>{if(seen[x+','+y])return;seen[x+','+y]=1;h+=`<g class="cell" data-i="${i}"><title>${F[TRACK[i]][0]}</title>${F[TRACK[i]][0]==='Gangbro'?`<g transform="rotate(${i<30?90:-90} ${x+.5} ${y+.5})">${face(TRACK[i],x,y)}</g>`:face(TRACK[i],x,y)}</g>`});
- h+='<text x="9.500" y="3.360" font-size=".24" fill="#0f1266">Start</text><text x="9.500" y="3.680" font-size=".24" fill="#0f1266">Mål</text>';
- h+='<g transform="translate(3 0)"><g id="die"></g></g><g transform="translate(-2 3)"><rect x="4.350" y="8.850" width="2.300" height="1.300" rx=".3" fill="#0f1266"/><text id="clk" x="5.500" y="9.300" font-size=".4" fill="#ffd93b"></text><text x="5.500" y="9.800" font-size=".25" fill="#fff" id="clk2"></text></g><g id="pcs"></g>';
+ h+='<text x="11.500" y="3.360" font-size=".24" fill="#0f1266">Start</text><text x="11.500" y="3.680" font-size=".24" fill="#0f1266">Mål</text>';
+ h+='<g transform="translate(-1.500 4.500)"><rect x="4.350" y="8.850" width="2.300" height="1.300" rx=".3" fill="#0f1266"/><text id="clk" x="5.500" y="9.300" font-size=".4" fill="#ffd93b"></text><text x="5.500" y="9.800" font-size=".25" fill="#fff" id="clk2"></text></g><g id="pcs"></g><g id="die"><g></g><g></g></g>';
  $('board').innerHTML=h;
  $('key').innerHTML=Object.keys(F).filter(k=>F[k][3]&&k!=='start').map(k=>`<svg viewBox="0 0 1 1" aria-hidden="true">${face(k,0,0)}</svg><p><b>${k==='d1'?'Drik':k==='g2'?'Giv væk':F[k][0]}</b>: ${F[k][3]}.</p>`).join('')}
 const PIPS=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
-const die=n=>$('die').innerHTML='<rect x="2.890" y="2.990" width="1.300" height="1.300" rx=".26" fill="#0a3b2a" opacity=".5"/><rect x="2.850" y="2.850" width="1.300" height="1.300" rx=".26" fill="#fff"/>'+PIPS[n].map(p=>`<circle cx="${3.140+(p%3)*.36}" cy="${3.140+(p/3|0)*.36}" r=".125" fill="#ff4a2b"/>`).join('');
+// To terninger. Hviler i gården, men kastes hen over hele brættet
+const REST=[[7.150,4.100],[8.850,3.900]], CALM=matchMedia('(prefers-reduced-motion:reduce)');
+const face6=(g,n)=>g.innerHTML='<rect x="-.660" y="-.600" width="1.440" height="1.440" rx=".3" fill="#0b0e63" opacity=".45"/><rect x="-.7" y="-.7" width="1.400" height="1.400" rx=".28" fill="#fff" stroke="#0f1266" stroke-width=".05"/>'+PIPS[n].map(p=>`<circle cx="${((p%3)-1)*.4}" cy="${((p/3|0)-1)*.4}" r=".135" fill="#ff4a2b"/>`).join('');
+const at=(x,y,a,k)=>`translate(${x}px,${y}px) rotate(${a}deg) scale(${k})`;
+const dice=d=>[...$('die').children].forEach((g,i)=>{face6(g,d[i]);g.style.transform=at(...REST[i],i?7:-6,1)});
+// kastet: ind nedefra, to hop, stort stop midt på brættet, tilbage til gården. Giver varigheden i ms
+function throwDice(d){if(CALM.matches||document.hidden){dice(d);return 350/FAST}
+ const T=2300/FAST;[...$('die').children].forEach((g,i)=>{const z=i?1:-1,f=()=>Math.random()-.5,x0=6+z*2+f()*3,a=360*(2+rnd(2))*z;
+  const P=[[x0,20.500,-a,1.500,0],[2.500+rnd(8),9+f()*4,-a*.55,2.500,.18],[2+rnd(9),4+f()*3,-a*.25,1.500,.34],[6+z*2.200+f(),8+f(),-a*.06,2.300,.5],[6+z*1.500,9+z*.2,z*8,2,.62],[6+z*1.500,9+z*.2,z*8,2,.85],[...REST[i],i?7:-6,1,1]];
+  g.animate(P.map(([x,y,r,k,o])=>({transform:at(x,y,r,k),offset:o,easing:'ease-out'})),{duration:T});
+  let n=0;const roll=()=>{if(n++<11){face6(g,1+rnd(6));setTimeout(roll,T*.6/11)}else face6(g,d[i])};roll();g.style.transform=at(...REST[i],i?7:-6,1)});
+ return T}
 $('board').onclick=e=>{const c=e.target.closest('.cell');if(c){const f=F[TRACK[c.dataset.i]],base={d2:'d1',d3:'d1',g3:'g2',bag:'frem'}[TRACK[c.dataset.i]];note(f[0]+': '+(f[3]||F[base][3])+'.')}else if(e.target.closest('#die')&&!$('act').disabled&&canRoll())roll()};
 let noteT;const note=t=>{$('note').textContent=t;clearTimeout(noteT);noteT=setTimeout(()=>render(),4500)};
 
@@ -2514,7 +2524,7 @@ let dev=store.get('ks-dev');if(!dev){dev=uid(10);store.set('ks-dev',dev)}
 // Koden i ?rum= bestemmer, hvilket spil man er i
 const Q=new URLSearchParams(location.search), OKCODE=/^[A-Z]{4}$/, rum=(Q.get('rum')||'').toUpperCase(), room=LOCAL?'lokal':OKCODE.test(rum)?rum:'';
 const enter=c=>{c?Q.set('rum',c):Q.delete('rum');location.search=Q.toString()};
-const blank=()=>({v:0,tag:'',phase:'lobby',turn:'',pos:{},skip:{},rules:[],n:1,seq:0});
+const blank=()=>({v:0,tag:'',phase:'lobby',turn:'',pos:{},skip:{},rules:[],n:2,d:[1,1],used:{},seq:0});
 let S=blank(),P={},live=0;
 const load=()=>{S={...blank(),...store.get('ks-s-'+room)};P=store.get('ks-p-'+room)||{}};
 const save=()=>{store.set('ks-s-'+room,S);store.set('ks-p-'+room,P)};
@@ -2558,28 +2568,29 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)for(const 
 const canRoll=()=>S.phase==='roll'&&(mine(S.turn)||!list().some(p=>p.id===S.turn))&&on();
 function fill(x,a){const o=list().filter(p=>p.id!==a);const b=o.length?pick(o).name:'en, du vælger';const m={a:nm(a),b};
  return x.replace(/\{([ab])\}|\[(\d)\]/g,(_,k,d)=>k?m[k]:s(+d))}
+let D={};const deal=t=>{const c=CARDS[t];let u=D[t]||[];if(u.length>=c.length)u=u.slice(-1);const i=pick(c.map((_,i)=>i).filter(i=>!u.includes(i)));D[t]=[...u,i];return c[i]};
 function cardFor(t,a){const T=F[t][0],q=x=>fill(x,a);
  if(t[0]==='d'&&t.length===2)return{t:'drik',T:'Drik '+s(+t[1]),x:q('{a}, det er bare dig. Skål!')};
  if(t[0]==='g'&&t.length===2)return{t:'giv',T:'Giv '+s(+t[1])+' væk',x:q('{a} bestemmer, hvem der drikker. Tårene må gerne deles ud på flere.')};
- if(t==='svar')return{t,T,x:q('{a}: '+pick(CARDS.svar)+' Svar, eller drik [2].')};
- if(t==='peg')return{t,T,x:q('Tæl til tre, og peg på den, der '+pick(CARDS.peg)+'. Den, flest peger på, drikker [2].')};
- if(t==='aldrig')return{t,T,x:q('Jeg har aldrig '+pick(CARDS.aldrig)+'. Har du? Så drik [1].')};
- if(t==='bombe'){const w=pick(CARDS.bombe);return{t,T,w,x:q('Emne: '+w+'. {a} tænder lunten. Sig én ting, og send bomben videre på telefonen. Den, der har den, når den springer, drikker [3].')}}
+ if(t==='svar')return{t,T,x:q('{a}: '+deal('svar')+' Svar, eller drik [2].')};
+ if(t==='peg')return{t,T,x:q('Tæl til tre, og peg på den, der '+deal('peg')+'. Den, flest peger på, drikker [2].')};
+ if(t==='aldrig')return{t,T,x:q('Jeg har aldrig '+deal('aldrig')+'. Har du? Så drik [1].')};
+ if(t==='bombe'){const w=deal('bombe');return{t,T,w,x:q('Emne: '+w+'. {a} tænder lunten. Sig én ting, og send bomben videre på telefonen. Den, der har den, når den springer, drikker [3].')}}
  if(t==='vand')return{t,T,x:'Alle drikker et glas vand. Det er en del af spillet.'};
  if(t==='bog')return{t,T,x:q('{a} er på læsesalen og må ikke tale før sin næste tur. En smutter koster [1].'),rule:1};
  if(t==='vask')return{t,T,x:q('{a} har glemt sit vasketøj og sidder næste tur over. Vælg en, der drikker [1] imens.'),skip:1};
  if(t==='frem')return{t,T,x:q('Genvej over gangbroen. {a} går 3 felter frem og gør, hvad det nye felt siger.'),mv:3};
  if(t==='bag')return{t,T,x:q('{a} gik den forkerte vej og drikker [1]. Gå 3 felter tilbage, og gør, hvad det nye felt siger.'),mv:-3};
  if(t==='igen')return{t,T,x:q('{a} får et slag mere.'),again:1};
- if(t==='udp'){const w=pick(CARDS.udp);return w[0]==='*'?{t,T,x:q(w.slice(1)),rule:1}:{t,T,x:q('{a}: '+w)}}
- if(t==='shot')return{t,T,x:q('{a}: '+pick(CARDS.shot))};
- return{t,T,x:q(pick(CARDS[t])),...(t==='regel'?{rule:1}:{})}}
-function roll(){if(!canRoll())return;const a=S.turn,n=1+rnd(6);
- commit(o=>{o.n=n;o.seq++;o.pos[a]=Math.min(END,(o.pos[a]||0)+n);
+ if(t==='udp'){const w=deal('udp');return w[0]==='*'?{t,T,x:q(w.slice(1)),rule:1}:{t,T,x:q('{a}: '+w)}}
+ if(t==='shot')return{t,T,x:q('{a}: '+deal('shot'))};
+ return{t,T,x:q(deal(t)),...(t==='regel'?{rule:1}:{})}}
+function roll(){if(!canRoll())return;const a=S.turn,d=[1+rnd(6),1+rnd(6)],n=d[0]+d[1];
+ commit(o=>{o.n=n;o.d=d;D=o.used;o.seq++;o.pos[a]=Math.min(END,(o.pos[a]||0)+n);
   if(o.pos[a]>=END){o.phase='won';o.card={t:'vundet',T:nm(a)+' vinder!',x:'Hele vejen rundt om kollegiet. Vinderen deler '+s(5)+' ud, og alle skåler.'}}
   else{o.phase='card';o.card=cardFor(TRACK[o.pos[a]],a)}})}
 function next(){if(S.phase!=='card')return;commit(o=>{const a=o.turn,c=o.card||{};
-  if(c.mv){o.pos[a]=Math.max(0,Math.min(END-1,(o.pos[a]||0)+c.mv));o.card={...cardFor(TRACK[o.pos[a]],a),from:c.mv};return}
+  if(c.mv){o.pos[a]=Math.max(0,Math.min(END-1,(o.pos[a]||0)+c.mv));D=o.used;o.card={...cardFor(TRACK[o.pos[a]],a),from:c.mv};return}
   if(c.rule){o.rules=o.rules.filter(r=>r.by!==a);o.rules.push({by:a,x:c.x});}
   if(c.skip)o.skip[a]=1;if(!c.again)pass(o);o.phase='roll';o.card=null})}
 function pass(o){let g=0;do{o.turn=after(o.turn);if(!o.skip[o.turn]||g>30)break;delete o.skip[o.turn]}while(++g<40);o.rules=o.rules.filter(r=>r.by!==o.turn)}
@@ -2604,29 +2615,30 @@ function pieces(){const g=$('pcs'),sp=spots(),NS='http://www.w3.org/2000/svg';
   const c=COL[p.c],[,a,b,t]=e.children,[x,y,k]=sp[p.id];a.setAttribute('fill',c);t.setAttribute('fill',fg(c));t.textContent=[...p.name].slice(0,2).join('');
   const turn=p.id===S.turn&&S.phase!=='lobby';b.setAttribute('class',turn?'mine':'');b.setAttribute('stroke',turn?'#ffd93b':'#fff');b.setAttribute('r',turn?'.42':'.31');b.style.display=turn?'':'none';
   e.style.transform=`translate(${x}px,${y}px) scale(${k})`;if(turn)g.append(e)}}
-function walk(){let m=false;for(const p of list()){const t=S.pos[p.id]||0,c=shown[p.id];if(c===undefined||Math.abs(t-c)>8||document.hidden){shown[p.id]=t}else if(c!==t){shown[p.id]=c+Math.sign(t-c);m=true}}
- pieces();if(m)aniT=setTimeout(walk,210/FAST);else{moving=false;render()}}
+function walk(){let m=false;for(const p of list()){const t=S.pos[p.id]||0,c=shown[p.id];if(c===undefined||Math.abs(t-c)>14||document.hidden){shown[p.id]=t}else if(c!==t){shown[p.id]=c+Math.sign(t-c);m=true}}
+ pieces();if(m)aniT=setTimeout(walk,150/FAST);else{moving=false;render()}}
 let cardKey='';
 function render(){
  const l=list(),has=l.some(p=>p.dev===dev),turn=nm(S.turn),me=mine(S.turn);
  if(lastRoom!==room){lastRoom=room;shown={};lastSeq=S.seq}
- if(S.seq!==lastSeq){lastSeq=S.seq;$('die').classList.remove('spin');void $('die').getBoundingClientRect();$('die').classList.add('spin');moving=true;clearTimeout(aniT);aniT=setTimeout(()=>{die(S.n);walk()},560/FAST)}
- else if(!moving){die(S.n);if(l.some(p=>shown[p.id]!==undefined&&shown[p.id]!==(S.pos[p.id]||0))){moving=true;clearTimeout(aniT);aniT=setTimeout(walk,0)}else{for(const p of l)shown[p.id]??=S.pos[p.id]||0;pieces()}}
+ if(S.seq!==lastSeq){lastSeq=S.seq;moving=true;clearTimeout(aniT);aniT=setTimeout(walk,throwDice(S.d))}
+ else if(!moving){dice(S.d);if(l.some(p=>shown[p.id]!==undefined&&shown[p.id]!==(S.pos[p.id]||0))){moving=true;clearTimeout(aniT);aniT=setTimeout(walk,0)}else{for(const p of l)shown[p.id]??=S.pos[p.id]||0;pieces()}}
  const lob=S.phase==='lobby';
  $('who').textContent=!room?'':!l.length?'Ingen spillere endnu':lob?l.length+(l.length===1?' spiller er klar':' spillere er klar'):me&&!LOCAL&&l.filter(p=>p.dev===dev).length<2?'Din tur':turn+' har tur';
  const r=S.rules.at(-1);$('note').textContent=!room?'':!on()?'Forbinder til de andre telefoner...':r&&!lob?'Gælder nu: '+r.x:'';
  const b=$('act');b.disabled=!on();b.hidden=false;
  if(!has){b.textContent=room?'Hop ind i spillet':'Lav eller find et spil';b.disabled=false;b.onclick=()=>open(true)}
  else if(lob){b.textContent='Start spillet';b.onclick=begin}
- else if(canRoll()){b.textContent='Slå med terningen';b.disabled=moving||!on();b.onclick=roll}
+ else if(canRoll()){b.textContent='Slå med terningerne';b.disabled=moving||!on();b.onclick=roll}
  else if(S.phase==='roll'){b.textContent='Venter på '+turn;b.disabled=true}
+ else if(moving){b.textContent=turn+' rykker';b.disabled=true}
  else{b.textContent='Se kortet';b.onclick=()=>{hid='';render()}}
  const k=$('skip'),ks=S.phase==='roll'&&has&&!canRoll()&&on();k.hidden=!ks;if(k.dataset.v!=S.v){k.dataset.v=S.v;k.dataset.ok='';k.textContent='Spring over'}
  k.onclick=()=>{if(k.dataset.ok){if(S.phase==='roll')commit(pass)}else{k.dataset.ok=1;k.textContent='Sikker?'}};
  // kort
  const c=S.card,show=(S.phase==='card'||S.phase==='won'||S.phase==='bomb')&&c&&!moving&&$('lobby').hidden&&hid!==S.v,el=$('card');
  if(show){el.dataset.t=c.t;const k=S.seq+S.phase+(c.bang||'');if(k!==cardKey||el.hidden){cardKey=k;el.hidden=true;void el.offsetWidth;el.hidden=false;if(S.phase==='won'||c.bang)party()}
-  const go=$('cgo'),sk=$('cskip');sk.hidden=true;go.hidden=false;go.disabled=!on();$('cwho').textContent=S.phase==='won'?'':c.from?turn+' gik '+Math.abs(c.from)+(c.from>0?' frem':' tilbage'):turn+' slog '+S.n;
+  const go=$('cgo'),sk=$('cskip');sk.hidden=true;go.hidden=false;go.disabled=!on();$('cwho').textContent=S.phase==='won'?'':c.from?turn+' gik '+Math.abs(c.from)+(c.from>0?' frem':' tilbage'):turn+' slog '+S.d.join(' + ')+' = '+S.n;
   if(S.phase==='bomb'){const h=mine(S.hold);$('cwho').textContent='Emne: '+c.w;$('ctitle').textContent=nm(S.hold)+' har bomben';$('ctext').textContent=h?'Sig én ting, og send den videre!':'Hold øje. Den kommer måske til dig.';go.hidden=!h;go.textContent='Sagt! Send videre';go.onclick=pas;if(!h){sk.hidden=false;sk.textContent='Send videre for '+nm(S.hold);sk.onclick=pas}}
   else{$('ctitle').textContent=c.T;$('ctext').textContent=c.x;
    const f=S.phase==='won'?begin:c.t==='bombe'&&!c.bang?light:next,tx=S.phase==='won'?'Spil igen':f===light?'Tænd lunten':c.mv?'Ryk brikken':'Færdig';
