@@ -22,9 +22,9 @@ button:disabled{opacity:.5;cursor:default}
 .go{background:var(--yellow);color:var(--ink);font-size:20px;min-height:58px;width:100%}
 .go:active{transform:translateY(2px)}
 main{height:100%;height:100dvh;max-width:560px;margin:auto;display:flex;flex-direction:column;gap:6px;padding:8px 10px 12px}
-.row{display:flex;gap:8px}#act{flex:1}
+.row{display:flex;gap:8px}#act{flex:1}#bail{flex:1;background:var(--red);color:#1a0500;font-size:16px;line-height:1.2}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.top h1{font-size:19px}.top button{min-height:44px;padding:6px 14px}
+.top h1{font-size:17px}.top button{min-height:44px;padding:6px 12px;font-size:15px}.top h1{flex:1}#lang2{align-self:flex-end;min-height:44px;margin:-8px 0 -52px;z-index:1}#lobby h2{padding-right:96px}
 #board{flex:1;min-height:0;width:100%;touch-action:manipulation}
 #board .cell{cursor:pointer}
 #board text,.key text{font-family:"Titan One",Impact,sans-serif;text-anchor:middle;dominant-baseline:central}
@@ -71,15 +71,16 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index
 </head>
 <body>
 <main>
- <div class="top"><h1 id="head">Kollegiespillet</h1><button id="menu">Spillere og menu</button></div>
+ <div class="top"><h1 id="head">Kollegiespillet</h1><button class="lang" id="lang1">English</button><button id="menu">Spillere og menu</button></div>
  <svg id="board" viewBox="-.2 -.2 12.4 18.4" role="img" aria-label="Spillebræt formet som kollegiet set oppefra"></svg>
  <p id="who" aria-live="polite"></p><p id="note"></p>
- <div class="row"><button class="go" id="act"></button></div>
+ <div class="row"><button class="go" id="act"></button><button id="bail" hidden></button></div>
 </main>
 
 <section class="sheet" id="card" aria-live="polite" hidden><p id="cwho"></p><h2 id="ctitle"></h2><p id="ctext"></p><ol id="rank"></ol><button class="go" id="cgo"></button><button class="link" id="cskip" hidden></button></section>
 
 <section class="sheet" id="lobby" role="dialog" aria-label="Spillere og menu" hidden>
+ <button class="lang" id="lang2">English</button>
  <div id="fresh" style="display:grid;gap:14px">
   <h2>Nytår på kollegiet</h2><p>Alle spiller på det samme bræt fra hver sin telefon. En laver spillet, og de andre kommer med ved at skrive koden.</p>
   <button class="go" id="create">Lav et fælles spil</button>
@@ -97,8 +98,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index
   <button class="go" id="close">Til brættet</button>
   <div class="two" id="ctl"><button id="finish">Slut spillet</button><button id="reset">Start forfra</button></div>
   <h3>Sådan spiller I</h3>
-  <p>Slå med begge terninger, når det er din tur, og gør, hvad feltet siger. Banen følger bygningen: rundt om den ene gård, over gangbroen, rundt om den anden gård og tilbage over den anden gangbro. Den første, der er tilbage ved indgangen, vinder.</p>
-  <p>Man må altid sige pas, og spillet virker lige så godt uden alkohol. Den, der står for fyrværkeriet, venter med at drikke.</p>
+  <p>I har tur i samme rækkefølge som på listen, og den øverste begynder. Slå med begge terninger, når det er din tur, og gør, hvad feltet siger. Banen følger bygningen: rundt om den ene gård, over gangbroen, rundt om den anden gård og tilbage over den anden gangbro. Den første, der når målfeltet, vinder.</p>
+  <p>Siger man nej til en opgave, ryger brikken 5 felter tilbage. Man må altid drikke vand eller sodavand i stedet for alkohol. Den, der står for fyrværkeriet, venter med at drikke.</p>
   <div class="key" id="key"></div>
   <button class="link" id="leave">Skift til et andet spil</button>
   <p style="font-size:14px">Uofficielt spil. Har ikke noget med PFA at gøre.</p>
@@ -2412,15 +2413,18 @@ var qrcode = function() {
 const $=i=>document.getElementById(i), rnd=n=>{const u=new Uint32Array(1),m=2**32-2**32%n;do crypto.getRandomValues(u);while(u[0]>=m);return u[0]%n}, pick=a=>a[rnd(a.length)];
 const LOCALHOST=location.hostname==='localhost', LOCAL=!LOCALHOST&&(location.protocol!=='https:'||/claude/.test(location.hostname));
 const TESTSRV=LOCALHOST&&!/live/.test(location.search), BROKERS=TESTSRV?['ws://localhost:9001']:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'].filter(u=>!LOCALHOST||u.includes(new URLSearchParams(location.search).get('only')||''));
-const MID=Date.UTC(2026,11,31,23), END=68;
+const MID=Date.UTC(2026,11,31,23), END=67;
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const uid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
 
 // ---------- indhold ----------
-const s=n=>n+(n===1?' tår':' tåre');
+const s=n=>n+(lang==='en'?(n===1?' sip':' sips'):n===1?' tår':' tåre');
 // felt: [navn, farve, tegn, forklaring]
 const F={
-start:['Indgang','#ffd93b','','Start og mål'],
+start:['Start','#ffd93b','','Her begynder alle'],
+maal:['Mål','#fff','','Den første, der når hertil, vinder'],
+vice:['Viceværtens lokale','#3a3d4d','vice','Du er spærret inde. Slå to ens, eller tag 5 tåre eller et shot for at komme ud. Efter tre forsøg bliver du lukket ud'],
+klage:['Klage over støj','#3a3d4d','klage','Du ryger direkte til viceværtens lokale'],
 d1:['Drik 1','#fff','1','Drik det antal tåre, der står'],d2:['Drik 2','#fff','2'],d3:['Drik 3','#fff','3'],
 g2:['Giv 2 væk','#8fe3b0','+2','Del tåre ud til de andre'],g3:['Giv 3 væk','#8fe3b0','+3'],
 svar:['Svar eller drik','#ffb3d4','?','Svar ærligt, eller drik'],
@@ -2441,21 +2445,56 @@ frem:['Gangbro','#3a3d4d','frem','Gå frem eller tilbage, og gør, hvad det nye 
 udp:['Udpeg en','#8fe3b0','udp','Vælg en, som det går ud over'],
 shot:['Nytårsraket','#ff4a2b','shot','Et lille shot. Vand eller sodavand tæller også'],
 igen:['Slå igen','#fff','igen','Tag en tur mere']};
-const UNIQ='start d1 svar kok g2 peg udp bombe fit alle dyst vand aldrig mus d2 shot regel bar peg dyst svar frem bag alle udp bombe g2 d2 dyst aldrig g3 bog udp vask peg vand igen alle bombe d3 regel svar fit g2 kok dyst shot peg aldrig bar alle frem bag aldrig vand udp svar igen bombe dyst'.split(' ');
+const UNIQ='start d1 svar kok g2 peg udp bombe fit alle dyst vand aldrig mus d2 shot regel bar peg dyst svar frem bag alle udp bombe g3 d2 dyst aldrig vice bog udp vask peg vand igen alle bombe d3 regel svar fit g2 klage dyst shot peg aldrig bar alle frem bag aldrig vand udp svar igen bombe maal'.split(' ');
 const CARDS={
 peg:['ligner en, der har en hemmelig plan','ville være den bedste skurk i en film','har brudt flest nytårsforsætter','først falder i søvn i aften','har stillet den mest beskidte gryde i fælleskøkkenet','ville klare sig dårligst uden telefon i en uge','kommer for sent til sit eget bryllup','har købt det dummeste i 2026','ville overleve længst i en zombiefilm','oftest siger "jeg er på vej" fra sengen','har sendt flest beskeder til den forkerte','ville blive kendt ved et uheld','synger højest og kan mindst af teksten','har glemt sit vasketøj i maskinen flest gange','bestiller mad igen inden klokken to i nat','låner mest og afleverer mindst','har hørt musik højest på en hverdag','ville blive den strengeste vicevært'],
 aldrig:['spist noget fra fælleskøkkenet, der ikke var mit','holdt et nytårsforsæt hele året','ladet som om jeg ikke var hjemme, da nogen bankede på','sovet hen over midnat nytårsaften','givet en gave videre, som jeg selv havde fået','meldt afbud med en løgn','sendt en besked om nogen til den person, den handlede om','låst mig selv ude','sovet over mig til en eksamen','lyttet med gennem væggen','ladet opvasken stå, til en anden tog den','googlet mig selv','ladet som om jeg havde set en serie, alle talte om','afleveret en opgave i sidste minut'],
 dyst:['{a} mod {b}: sten, saks, papir, bedst af tre. Taberen drikker [2].','{a} mod {b}: stirrekonkurrence. Den, der blinker eller griner først, drikker [2].','{a} mod {b}: hvem kan stå længst på ét ben med lukkede øjne? Taberen drikker [2].','{a} mod {b}: nævn skiftevis en dansk by. Den, der går i stå, drikker [2].','{a} mod {b}: hold hver en skåltale på ti sekunder. De andre finder vinderen, og taberen drikker [2].','{a} mod {b}: nævn skiftevis noget, der skete i 2026. Den, der går i stå, drikker [2].','{a} mod {b}: gæt klokken uden at kigge. Den, der er længst fra, drikker [2].','{a} mod {b}: nyn hver en sang. Den, hvis sang bliver gættet sidst, drikker [2].','{a} mod {b}: sig skiftevis noget pænt om hinanden. Den, der griner først, drikker [1].','{a} mod {b}: nævn skiftevis en ting, man kan finde i et fælleskøkken. Den, der går i stå, drikker [2].','{a} mod {b}: lav jeres bedste pokerfjæs, mens de andre prøver at få jer til at grine. Den første, der griner, drikker [2].','{a} mod {b}: armlægning. Taberen drikker [2].'],
-regel:['Ingen må sige "nej". Hver smutter koster [1].','Man må kun drikke med den hånd, man ikke skriver med. En smutter koster [1].','Ingen må sige navne højt. Hver smutter koster [1].','{a} er spørgemester. Alle, der svarer på et spørgsmål fra {a}, drikker [1].','Alle skal sige "skål, kammerat", før de drikker. En smutter koster [1].','Ingen må pege med fingrene. Brug albuen, ellers koster det [1].','{a} er dirigent. Når {a} løfter armene, gør alle det samme. Den sidste drikker [1].','Ordet "nytår" er forbudt. Hver smutter koster [1].','{a} og {b} er makkere. Når den ene drikker, drikker den anden også.','Alle sætninger om næste år skal begynde med "Kære danskere". En smutter koster [1].','Alle skal sige "tak, vicevært" til {a}, når de har haft tur. En smutter koster [1].','Ingen må bande. Hver smutter koster [1].'],
+regel:['Ingen må sige "nej" eller "no". Hver smutter koster [1].','Man må kun drikke med den hånd, man ikke skriver med. En smutter koster [1].','Ingen må sige navne højt. Hver smutter koster [1].','{a} er spørgemester. Alle, der svarer på et spørgsmål fra {a}, drikker [1].','Alle skal sige "skål, kammerat", før de drikker. En smutter koster [1].','Ingen må pege med fingrene. Brug albuen, ellers koster det [1].','{a} er dirigent. Når {a} løfter armene, gør alle det samme. Den sidste drikker [1].','Ordene "nytår" og "New Year" er forbudt. Hver smutter koster [1].','{a} og {b} er makkere. Når den ene drikker, drikker den anden også.','Alle sætninger om næste år skal begynde med "Kære danskere". En smutter koster [1].','Alle skal sige "tak, vicevært" til {a}, når de har haft tur. En smutter koster [1].','Ingen må bande. Hver smutter koster [1].'],
 svar:['Hvad var dit bedste øjeblik i 2026?','Hvilket nytårsforsæt brød du hurtigst?','Hvem her ville du ringe til klokken fire om natten?','Hvad er det dyreste, du har fortrudt at købe?','Hvad troede du alt for længe var sandt?','Hvad er den værste gave, du har fået?','Hvilken app ville du slette, hvis du var ærlig over for dig selv?','Hvad gør du i fælleskøkkenet, som du håber, ingen har set?','Hvad var dit førstehåndsindtryk af {b}?','Hvad skal {b} gøre mere af i 2027? Det skal være pænt.','Hvem her har det pæneste værelse, og hvem har det værste?','Hvad håber du sker i 2027?','Hvad er det mest pinlige på din telefon lige nu?','Hvem her ville du helst dele værelse med i en måned?'],
-udp:['Send et luftkys til en. Den person drikker [2].','Smil til en. Smiler personen ikke tilbage, drikker personen [3].','Luk øjnene, drej en omgang, og peg. Rammer du en, drikker personen [1]. Rammer du forbi, drikker du [2].','Vælg en, der må sige farvel til 2026. Personen holder en kort afskedstale og drikker [3].','*{a} vælger en assistent, der henter drikkevarer til {a}. Siger assistenten nej, koster det [2].','*{a} vælger en makker. Hver gang {a} drikker, drikker makkeren også.','*{a} laver en regel, der kun gælder for en person. Hver smutter koster [1].','*{a} forbyder et ord. Alle, der siger det, drikker [1].','*{a} vælger en, der drikker [1], hver gang nogen siger "skål".','Vælg en, der skal vise sit bedste dansetrin. Nægter personen, koster det [2].'],
+udp:['Send et luftkys til en. Den person drikker [2].','Smil til en. Smiler personen ikke tilbage, drikker personen [3].','Luk øjnene, drej en omgang, og peg. Rammer du en, drikker personen [1]. Rammer du forbi, drikker du [2].','Vælg en, der må sige farvel til 2026. Personen holder en kort afskedstale og drikker [3].','*{a} vælger en assistent, der henter drikkevarer til {a}. Siger assistenten nej, koster det [4].','*{a} vælger en makker. Hver gang {a} drikker, drikker makkeren også.','*{a} laver en regel, der kun gælder for en person. Hver smutter koster [1].','*{a} forbyder et ord. Alle, der siger det, drikker [1].','*{a} vælger en, der drikker [1], hver gang nogen siger "skål" eller "cheers".','Vælg en, der skal vise sit bedste dansetrin. Nægter personen, koster det [4].'],
 shot:['Tag et shot, eller hyl som en nytårsraket, og slut med et brag.','Vælg en, du vil tage et shot med.','Giv et shot til en, du ikke har talt nok med i aften.','Slå plat eller krone med {b}. Taberen tager et shot.','Tag et shot, eller fortæl om dit mest pinlige øjeblik i 2026.'],
-alle:['Den højeste deler [3] ud.','Den ældste deler [2] ud.','Den med det længste hår deler [3] ud.','Mærk efter: den med de koldeste hænder deler [2] ud.','Den, der har mest sort tøj på, deler [2] ud.','Alle, der har rødt på, drikker [2].','Alle vælger plat eller krone. {a} kaster en mønt, og taberne drikker [2].','Lav bevægelser på skift. Den næste gentager alle og lægger en til. Den, der fejler, drikker [2].','Damerne skåler!','Herrerne skåler!','Fælles skål! Få øjenkontakt med alle.','Den, der sidst rører rører gulvet, drikker [2]. Nu!','Alle, der har noget glimtende på, deler [2] ud.','Alle, der så nytårstalen i dag, deler [2] ud. Resten drikker [1].','Alle med mindre end 30 procent strøm på telefonen drikker [2].','Vandfald: {a} begynder at drikke, og de andre følger efter én ad gangen. Man må stoppe, når personen før stopper. Små tåre tæller.','Den yngste vælger to, der drikker [2].','Den, der bor længst væk fra {a}, drikker [2].','Alle siger deres nytårsforsæt højt. Alle uden drikker [1].','Alle rejser sig. Den sidste drikker [2].','Kategori: ting på et nytårsbord. Tag en runde fra {a}. Den, der går i stå, drikker [2].','Alle bytter plads. Den sidste, der sidder ned, drikker [2].','Stem om aftenens bedste påklædning. Vinderen deler [3] ud.','{a} viser en dansebevægelse, og alle gør den efter. Den mest stive drikker [1].','{a} siger et ord. Den næste gentager og lægger et ord til. Den, der glemmer noget, drikker [2].','Tæl til 11 i rundkreds, men spring alle tal med tre over. En fejl koster [1].'],
-bombe:['noget, man spiser nytårsaften','undskyldninger for ikke at tage opvasken','danske sange','ting, der glimter','kendte danskere','nytårsforsætter, ingen holder','ting i et fælleskøkken','lande i Europa','ting, man siger til en taxachauffør','film, alle har set','ting, der siger bang','ting i Odense','ord, der rimer på "skål"','studier på SDU'],
+alle:['Den højeste deler [3] ud.','Den ældste deler [2] ud.','Den med det længste hår deler [3] ud.','Mærk efter: den med de koldeste hænder deler [2] ud.','Den, der har mest sort tøj på, deler [2] ud.','Alle, der har rødt på, drikker [2].','Alle vælger plat eller krone. {a} kaster en mønt, og taberne drikker [2].','Lav bevægelser på skift. Den næste gentager alle og lægger en til. Den, der fejler, drikker [2].','Damerne skåler!','Herrerne skåler!','Fælles skål! Få øjenkontakt med alle.','Den, der sidst rører gulvet, drikker [2]. Nu!','Alle, der har noget glimtende på, deler [2] ud.','Alle, der så nytårstalen i dag, deler [2] ud. Resten drikker [1].','Alle med mindre end 30 procent strøm på telefonen drikker [2].','Vandfald: {a} begynder at drikke, og de andre følger efter én ad gangen. Man må stoppe, når personen før stopper. Små tåre tæller.','Den yngste vælger to, der drikker [2].','Den, der bor længst væk fra {a}, drikker [2].','Alle siger deres nytårsforsæt højt. Alle uden drikker [1].','Alle rejser sig. Den sidste drikker [2].','Kategori: ting på et nytårsbord. Tag en runde fra {a}. Den, der går i stå, drikker [2].','Alle bytter plads. Den sidste, der sidder ned, drikker [2].','Stem om aftenens bedste påklædning. Vinderen deler [3] ud.','{a} viser en dansebevægelse, og alle gør den efter. Den mest stive drikker [1].','{a} siger et ord. Den næste gentager og lægger et ord til. Den, der glemmer noget, drikker [2].','Tæl til 11 i rundkreds, men spring alle tal med tre over. En fejl koster [1].'],
+bombe:['noget, man spiser nytårsaften','undskyldninger for ikke at tage opvasken','danske sange','ting, der glimter','kendte danskere','nytårsforsætter, ingen holder','ting i et fælleskøkken','lande i Europa','ting, man siger til en taxachauffør','film, alle har set','ting, der siger bang','ting i Odense','ord, der rimer på "skål" eller "cheers"','studier på SDU'],
 mus:['Syng omkvædet til en sang, som de andre vælger. Ellers drikker du [2].','Få alle til at synge med på en sang inden ti sekunder. Ellers drikker du [2].','Lyt til den sang, der spiller nu. Kan du ikke nævne kunstneren, drikker du [2].'],
 kok:['Hvem tog opvasken sidst? {a} afgør det. Den person deler [3] ud.','Fælleskøkkenet er rodet. Den, der sidder tættest på noget tomt, rydder det væk eller drikker [2].','Der er mad. Alle, der har lavet noget til i aften, deler [2] ud.'],
-fit:['Tag ti squats, eller drik [3]. De andre tæller højt.','Hold planken i 20 sekunder, eller drik [2].','Tag ti sprællemænd sammen med {b}. Den, der siger nej, drikker [2].'],
+fit:['Tag ti squats, mens de andre tæller højt. Ellers drikker du [3] og går 5 felter tilbage.','Hold planken i 20 sekunder. Ellers drikker du [3] og går 5 felter tilbage.','Tag ti sprællemænd sammen med {b}. Siger {b} nej, koster det [4]. Siger du nej, drikker du [3] og går 5 felter tilbage.'],
 bar:['Fredagsbaren er åben. Alle skåler, og {a} udbringer skålen.','Fredagsbaren er åben. {a} vælger en, der skal drikke [2] sammen med {a}.','Fredagsbaren er åben. Alle finder en at skåle med. Er der en til overs, drikker den [2].']};
+
+// ---------- engelsk: samme kort og felter i samme rækkefølge som på dansk ----------
+const EN={
+peg:['looks like they have a secret plan','would be the best movie villain','has broken the most New Year\'s resolutions','will fall asleep first tonight','has left the dirtiest pot in the shared kitchen','would cope worst without a phone for a week','will be late for their own wedding','bought the dumbest thing in 2026','would survive longest in a zombie movie','most often says "I\'m on my way" from bed','has sent the most messages to the wrong person','would become famous by accident','sings the loudest and knows the fewest lyrics','has forgotten their laundry in the machine the most','will order more food before two o\'clock tonight','borrows the most and returns the least','has played the loudest music on a weekday','would be the strictest caretaker'],
+aldrig:['eaten something from the shared kitchen that wasn\'t mine','kept a New Year\'s resolution all year','pretended not to be home when someone knocked','slept through midnight on New Year\'s Eve','regifted a present','cancelled with a lie','sent a message about someone to the person it was about','locked myself out','overslept for an exam','listened through the wall','left the dishes until someone else did them','googled myself','pretended I had seen a show everyone was talking about','handed in an assignment at the last minute'],
+dyst:['{a} vs {b}: rock, paper, scissors, best of three. The loser drinks [2].','{a} vs {b}: staring contest. The first to blink or laugh drinks [2].','{a} vs {b}: who can stand longest on one leg with their eyes closed? The loser drinks [2].','{a} vs {b}: take turns naming a Danish town. The one who gets stuck drinks [2].','{a} vs {b}: each give a ten-second toast. The others pick the winner, and the loser drinks [2].','{a} vs {b}: take turns naming something that happened in 2026. The one who gets stuck drinks [2].','{a} vs {b}: guess the time without looking. The one furthest off drinks [2].','{a} vs {b}: each hum a song. The one whose song is guessed last drinks [2].','{a} vs {b}: take turns saying something nice about each other. The first to laugh drinks [1].','{a} vs {b}: take turns naming a thing you find in a shared kitchen. The one who gets stuck drinks [2].','{a} vs {b}: do your best poker face while the others try to make you laugh. The first to laugh drinks [2].','{a} vs {b}: arm wrestling. The loser drinks [2].'],
+regel:['Nobody may say "nej" or "no". Every slip costs [1].','You may only drink with the hand you don\'t write with. A slip costs [1].','Nobody may say names out loud. Every slip costs [1].','{a} is the question master. Anyone who answers a question from {a} drinks [1].','Everyone must say "skål, kammerat" (cheers, comrade) before drinking. A slip costs [1].','No pointing with fingers. Use your elbow, or it costs [1].','{a} is the conductor. When {a} raises both arms, everyone does the same. The last one drinks [1].','The words "nytår" and "New Year" are banned. Every slip costs [1].','{a} and {b} are partners. When one drinks, the other drinks too.','Every sentence about next year must start with "Kære danskere" (dear Danes). A slip costs [1].','Everyone must say "tak, vicevært" (thanks, caretaker) to {a} after their turn. A slip costs [1].','No swearing. Every slip costs [1].'],
+svar:['What was your best moment of 2026?','Which New Year\'s resolution did you break the fastest?','Who here would you call at four in the morning?','What is the most expensive thing you regret buying?','What did you believe was true for far too long?','What is the worst present you have ever been given?','Which app would you delete if you were honest with yourself?','What do you do in the shared kitchen that you hope nobody has seen?','What was your first impression of {b}?','What should {b} do more of in 2027? It has to be nice.','Who here has the nicest room, and who has the worst?','What do you hope happens in 2027?','What is the most embarrassing thing on your phone right now?','Who here would you rather share a room with for a month?'],
+udp:['Blow someone a kiss. That person drinks [2].','Smile at someone. If they don\'t smile back, they drink [3].','Close your eyes, spin around once and point. If you hit someone, they drink [1]. If you miss, you drink [2].','Pick someone to say goodbye to 2026. They give a short farewell speech and drink [3].','*{a} picks an assistant who fetches drinks for {a}. If the assistant refuses, it costs [4].','*{a} picks a partner. Every time {a} drinks, the partner drinks too.','*{a} makes a rule that applies to one person only. Every slip costs [1].','*{a} bans a word. Anyone who says it drinks [1].','*{a} picks someone who drinks [1] every time anyone says "skål" or "cheers".','Pick someone to show their best dance move. If they refuse, it costs [4].'],
+shot:['Take a shot, or howl like a New Year\'s rocket and end with a bang.','Pick someone to take a shot with.','Give a shot to someone you haven\'t talked to enough tonight.','Flip a coin with {b}. The loser takes a shot.','Take a shot, or tell everyone about your most embarrassing moment of 2026.'],
+alle:['The tallest person gives out [3].','The oldest person gives out [2].','The person with the longest hair gives out [3].','Check by touch: the person with the coldest hands gives out [2].','The person wearing the most black gives out [2].','Everyone wearing red drinks [2].','Everyone picks heads or tails. {a} flips a coin, and the losers drink [2].','Take turns making moves. The next person repeats them all and adds one. Whoever gets it wrong drinks [2].','Ladies, cheers!','Gentlemen, cheers!','Everybody, cheers! Make eye contact with everyone.','The last person to touch the floor drinks [2]. Now!','Everyone wearing something that glitters gives out [2].','Everyone who watched the royal New Year\'s speech today gives out [2]. The rest drink [1].','Everyone with less than 30 percent battery drinks [2].','Waterfall: {a} starts drinking, and the others follow one at a time. You may stop when the person before you stops. Small sips count.','The youngest person picks two people who drink [2].','The person who lives furthest from {a} drinks [2].','Everyone says their New Year\'s resolution out loud. Anyone without one drinks [1].','Everyone stands up. The last one drinks [2].','Category: things on a New Year\'s table. Go around once, starting with {a}. Whoever gets stuck drinks [2].','Everyone swaps seats. The last one to sit down drinks [2].','Vote for the best outfit tonight. The winner gives out [3].','{a} shows a dance move, and everyone copies it. The stiffest dancer drinks [1].','{a} says a word. The next person repeats it and adds a word. Whoever forgets something drinks [2].','Count to 11 around the circle, but skip every number divisible by three. A mistake costs [1].'],
+bombe:['something you eat on New Year\'s Eve','excuses for not doing the dishes','Danish songs','things that glitter','famous Danes','New Year\'s resolutions nobody keeps','things in a shared kitchen','countries in Europe','things you say to a taxi driver','movies everyone has seen','things that go bang','things in Odense','words that rhyme with "skål" or "cheers"','degrees at SDU'],
+mus:['Sing the chorus of a song the others choose. Otherwise you drink [2].','Get everyone to sing along to a song within ten seconds. Otherwise you drink [2].','Listen to the song playing right now. If you can\'t name the artist, you drink [2].'],
+kok:['Who did the dishes last? {a} decides. That person gives out [3].','The shared kitchen is a mess. The person sitting closest to something empty clears it away or drinks [2].','Food is served. Everyone who cooked something for tonight gives out [2].'],
+fit:['Do ten squats while the others count out loud. Otherwise you drink [3] and move 5 spaces back.','Hold a plank for 20 seconds. Otherwise you drink [3] and move 5 spaces back.','Do ten jumping jacks with {b}. If {b} refuses, it costs [4]. If you refuse, you drink [3] and move 5 spaces back.'],
+bar:['The Friday bar is open. Everyone toasts, and {a} makes the toast.','The Friday bar is open. {a} picks someone to drink [2] together with {a}.','The Friday bar is open. Everyone finds someone to toast with. If someone is left over, they drink [2].']};
+const FEN={start:['Start','Everyone begins here'],maal:['Finish','The first player to get here wins'],vice:['The caretaker\'s office','You\'re locked in. Roll a double, or take 5 sips or a shot to get out. After three tries you are let out'],klage:['Noise complaint','You go straight to the caretaker\'s office'],d1:['Drink 1','Drink the number of sips shown'],d2:['Drink 2'],d3:['Drink 3'],g2:['Give away 2','Hand out sips to the others'],g3:['Give away 3'],svar:['Answer or drink','Answer honestly, or drink'],peg:['Point on three','Everyone points at the person it fits'],aldrig:['Never have I ever','If you have done it, drink'],dyst:['Duel','Two players against each other'],regel:['New rule','Applies to everyone until the same player\'s next turn'],bombe:['Party bomb','Say something that fits the topic, and pass the bomb on before it goes off'],alle:['Everybody','A drinking game for all'],vand:['Water break','Everyone drinks a glass of water'],bar:['Friday bar','Everyone toasts'],kok:['Shared kitchen','Dishes and food decide who drinks'],fit:['Gym','Work out, or drink'],mus:['Music room','Sing, or drink'],bog:['Reading room','Be quiet until your next turn'],vask:['Laundry room','Sit out your next turn'],frem:['Walkway','Move forward or back, and do what the new space says'],bag:['Walkway'],udp:['Pick someone','Choose who gets it'],shot:['New Year\'s rocket','A small shot. Water or soda counts too'],igen:['Roll again','Take another turn']};
+const UI={
+'Spillere og menu':'Players and menu','Spillebræt formet som kollegiet set oppefra':'Game board shaped like the dorm seen from above','Nytår på kollegiet':'New Year at the dorm',
+'Alle spiller på det samme bræt fra hver sin telefon. En laver spillet, og de andre kommer med ved at skrive koden.':'Everyone plays on the same board from their own phone. One person creates the game, and the others join by typing the code.',
+'Lav et fælles spil':'Create a shared game','Har du fået en kode?':'Got a code?','Kode på fire bogstaver':'Four-letter code','Fire bogstaver':'Four letters','Kom med':'Join','Koden er på fire bogstaver.':'The code is four letters.','Navn':'Name',
+'Få de andre med':'Invite the others','De åbner siden og skriver koden:':'They open the page and type the code:','De kan også scanne her eller bruge linket. Så er koden allerede skrevet.':'They can also scan this or use the link. Then the code is already filled in.','QR-kode til spillet':'QR code for the game','Send linket':'Send the link','Til brættet':'Go to the board','Sådan spiller I':'How to play',
+'I har tur i samme rækkefølge som på listen, og den øverste begynder. Slå med begge terninger, når det er din tur, og gør, hvad feltet siger. Banen følger bygningen: rundt om den ene gård, over gangbroen, rundt om den anden gård og tilbage over den anden gangbro. Den første, der når målfeltet, vinder.':'You take turns in the same order as the list, and the player at the top starts. Roll both dice on your turn, and do what the space says. The track follows the building: around one courtyard, over the walkway, around the other courtyard and back over the other walkway. The first player to reach the finish wins.',
+'Siger man nej til en opgave, ryger brikken 5 felter tilbage. Man må altid drikke vand eller sodavand i stedet for alkohol. Den, der står for fyrværkeriet, venter med at drikke.':'If you refuse a task, your piece moves 5 spaces back. You can always drink water or soda instead of alcohol. Whoever handles the fireworks waits to drink.',
+'Skift til et andet spil':'Switch to another game','Uofficielt spil. Har ikke noget med PFA at gøre.':'Unofficial game. Not connected to PFA.','Godt nytår':'Happy New Year','Godt nytår 2027!':'Happy New Year 2027!','Hop ned fra stolen, skål med alle, og sig noget pænt til den, der står nærmest.':'Jump down from your chair, toast with everyone, and say something nice to whoever is closest.','Spil videre':'Keep playing',
+'Start':'Start','Mål':'Finish','til midnat':'to midnight','Ukendt':'Unknown','Drik':'Drink','Giv væk':'Give away','Ingen spillere endnu':'No players yet','{0} spiller er klar':'{0} player is ready','{0} spillere er klar':'{0} players are ready','Din tur':'Your turn','{0} har tur':'It\'s {0}\'s turn','{0}. Næste er {1}':'{0}. Next is {1}',
+'Forbinder til de andre telefoner...':'Connecting to the other phones...','Gælder nu: {0}':'In force: {0}','Hop ind i spillet':'Join the game','Lav eller find et spil':'Create or find a game','Start spillet':'Start the game','Slå med terningerne':'Roll the dice','Venter på {0}':'Waiting for {0}','{0} rykker':'{0} is moving','Se kortet':'Show the card',
+'{0} gik {1} frem':'{0} moved {1} forward','{0} gik {1} tilbage':'{0} moved {1} back','{0} slog {1}':'{0} rolled {1}','Emne: {0}':'Topic: {0}','{0} har bomben':'{0} has the bomb','Sig én ting, og send den videre!':'Say one thing, and pass it on!','Hold øje. Den kommer måske til dig.':'Watch out. It might come to you.','Sagt! Send videre':'Said it! Pass it on','Spil igen':'Play again','Tænd lunten':'Light the fuse','Ryk brikken':'Move the piece','Færdig':'Done','Tilføj eller fjern spillere':'Add or remove players','{0}, felt {1}':'{0}, space {1}',
+'Hvem er med?':'Who is playing?','Spillere':'Players','Hvad hedder du?':'What\'s your name?','Skriv et navn':'Type a name','Tilføj en uden telefon':'Add someone without a phone','Dit navn':'Your name','Tilføj':'Add','Hop ind':'Join','Kode {0}':'Code {0}',
+'Du kommer med i spillet med koden {0} og styrer din egen brik.':'You\'re joining the game with code {0} and will control your own piece.','Du er den eneste i spil {0} lige nu. Tjek, at koden er rigtig.':'You\'re the only one in game {0} right now. Check that the code is right.','{0} har tur, felt {1} af {2}':'{0}\'s turn, space {1} of {2}','{0}, felt {1} af {2}':'{0}, space {1} of {2}','Fjern':'Remove','Fjern {0}':'Remove {0}','Sikker?':'Sure?','Tilbage til spil {0}':'Back to game {0}','Tryk igen: gælder alle':'Tap again: affects all','Start forfra':'Start over','Slut spillet':'End the game','Linket er kopieret':'Link copied','Hold på linket for at kopiere det':'Press and hold the link to copy it','Kunne ikke hente forbindelsen. Genindlæs siden.':'Could not load the connection. Reload the page.',
+'en, du vælger':'someone you choose','Drik {0}':'Drink {0}','Giv {0} væk':'Give away {0}','{a}, det er bare dig. Skål!':'{a}, this one is just for you. Cheers!','{a} bestemmer, hvem der drikker. Tårene må gerne deles ud på flere.':'{a} decides who drinks. The sips can be split between several people.','{a}: {0} Svar, eller drik [3], og gå 5 felter tilbage.':'{a}: {0} Answer, or drink [3] and move 5 spaces back.','Tæl til tre, og peg på den, der {0}. Den, flest peger på, drikker [2].':'Count to three, and point at the person who {0}. The one with the most fingers on them drinks [2].','Jeg har aldrig {0}. Har du? Så drik [1].':'Never have I ever {0}. Have you? Then drink [1].','Emne: {0}. {a} tænder lunten. Sig én ting, og send bomben videre på telefonen. Den, der har den, når den springer, drikker [3].':'Topic: {0}. {a} lights the fuse. Say one thing, and pass the bomb on using your phone. Whoever has it when it goes off drinks [3].','Alle drikker et glas vand. Det er en del af spillet.':'Everyone drinks a glass of water. It\'s part of the game.','{a} er på læsesalen og må ikke tale før sin næste tur. En smutter koster [1].':'{a} is in the reading room and may not talk until {a}\'s next turn. A slip costs [1].','{a} har glemt sit vasketøj og sidder næste tur over. Vælg en, der drikker [1] imens.':'{a} forgot the laundry and sits out the next turn. Pick someone to drink [1] in the meantime.','Genvej over gangbroen. {a} går 3 felter frem og gør, hvad det nye felt siger.':'Shortcut over the walkway. {a} moves 3 spaces forward and does what the new space says.','{a} gik den forkerte vej og drikker [1]. Gå 3 felter tilbage, og gør, hvad det nye felt siger.':'{a} went the wrong way and drinks [1]. Move 3 spaces back, and do what the new space says.','{a} får et slag mere.':'{a} gets another roll.','{0} vinder!':'{0} wins!','Hele vejen rundt om kollegiet. Vinderen deler [5] ud, og alle skåler.':'All the way around the dorm. The winner gives out [5], and everyone toasts.','Spillet er slut':'The game is over','{0} deler førstepladsen. Tak for spillet, og godt nytår!':'{0} share first place. Thanks for playing, and happy New Year!','{0} nåede længst og vinder. Tak for spillet, og godt nytår!':'{0} got the furthest and wins. Thanks for playing, and happy New Year!',' og ':' and ','Bang!':'Bang!','{0} holdt bomben og drikker [3].':'{0} was holding the bomb and drinks [3].'};
+Object.assign(UI,{'{a} bliver låst inde hos viceværten. Slå to ens, eller tag 5 tåre eller et shot for at komme ud. Efter tre forsøg lukker viceværten døren op.':'{a} gets locked in with the caretaker. Roll a double, or take 5 sips or a shot to get out. After three tries the caretaker opens the door.','Naboen har klaget over støj. {a} ryger direkte til viceværtens lokale og drikker [1].':'The neighbour complained about the noise. {a} goes straight to the caretaker\'s office and drinks [1].','{a} slog ikke to ens og bliver hos viceværten. Drik [1]. Forsøg tilbage: {0}.':'{a} didn\'t roll a double and stays with the caretaker. Drink [1]. Tries left: {0}.','Slå to ens':'Roll a double','Køb dig fri: 5 tåre eller et shot':'Buy your way out: 5 sips or a shot','{0} er fri og slog {1}':'{0} is free and rolled {1}','Siger du nej, går du 5 felter tilbage.':'If you refuse, you move 5 spaces back.','Spring over: 5 felter tilbage':'Skip it: 5 spaces back'});
+let lang=store.get('ks-lang')==='en'?'en':'da';const missing=new Set;
+const tx=(k,...v)=>{let r=k;if(lang==='en'){r=UI[k];if(r===undefined){missing.add(k);r=k}}return r.replace(/\{(\d)\}/g,(_,i)=>v[i])};
+const fn=t=>lang==='en'?FEN[t][0]:F[t][0], fd=t=>lang==='en'?FEN[t][1]:F[t][3];
 
 // ---------- bræt ----------
 // Formen er tegnet efter luftfotoet: to firkanter på 8 x 8 felter, forskudt en halv firkant og bundet sammen af to gangbroer.
@@ -2464,6 +2503,7 @@ const turn=([x,y])=>[11-y,x], PLAN=[];{let x=3,y=0;const l=(X,Y)=>{while(x!==X||
  for(const c of[[0,0],[0,7],[7,7],[7,4],[10,4],[10,11],[17,11],[17,4],[10,4],[10,7],[7,7],[7,0],[3,0]])l(...c)}
 const PATH=PLAN.map(turn), TRACK=[];{const m={};let i=0;for(const c of PLAN)TRACK.push(m[c]??=UNIQ[i++])}
 const ICON={
+vice:'<path d="M3 2h18v20H3zM6 5v14h2V5zM10 5v14h1.500V5zM13 5v14h1.500V5zM16.500 5v14H18V5z" fill-rule="evenodd"/>',klage:'<path d="M2 9h5l7-6v18l-7-6H2z"/><path d="M17 8c2 2 2 6 0 8M19.500 5c4 4 4 10 0 14" fill="none" stroke="currentColor" stroke-width="2"/>',
 peg:'<path d="M9 21v-6l-3-4 2-1 2 2V3h3v7l6 2v5l-2 4z"/>',
 bombe:'<circle cx="11" cy="15" r="7"/><path d="M15 9l3-4h3" fill="none" stroke="currentColor" stroke-width="2"/>',
 alle:'<path d="M2 5h8l-1 8H8v5h2v2H2v-2h2v-5H3zM14 5h8l-1 8h-1v5h2v2h-8v-2h2v-5h-1z"/>',
@@ -2479,7 +2519,8 @@ frem:'<path d="M3 5l7 7-7 7zM12 5l7 7-7 7z"/>',bag:'<path d="M21 5l-7 7 7 7zM12 
 udp:'<path d="M12 1a11 11 0 100 22 11 11 0 000-22zm0 4a7 7 0 110 14 7 7 0 010-14z" fill-rule="evenodd"/><circle cx="12" cy="12" r="3.500"/>',
 shot:'<path d="M5 3h14l-2 18H7zM7.500 5.500l.5 5h8l.5-5z" fill-rule="evenodd"/>',
 igen:'<path d="M3 3h18v18H3zM8 6a2 2 0 100 4 2 2 0 000-4zm8 8a2 2 0 100 4 2 2 0 000-4zm-4-4a2 2 0 100 4 2 2 0 000-4z" fill-rule="evenodd"/>'};
-const face=(t,x,y)=>{const c=F[t],dark=t==='frem'||t==='bag',ink=dark?'#fff':'#0f1266',g=c[2];
+const face=(t,x,y)=>{const c=F[t],dark=c[1]==='#3a3d4d',ink=dark?'#fff':'#0f1266',g=c[2];
+ if(t==='maal')return`<rect x="${x+.04}" y="${y+.04}" width=".92" height=".92" rx=".14" fill="#fff"/>`+[0,1,2,3,4,5,6,7].map(i=>`<rect x="${x+.08+(i%4*2+(i>>2))%8*.105}" y="${y+.08+(i>>2)*.17}" width=".105" height=".17" fill="#0f1266"/><rect x="${x+.08+(i%4*2+(i>>2))%8*.105}" y="${y+.58+(i>>2)*.17}" width=".105" height=".17" fill="#0f1266"/>`).join('');
  return `<rect x="${x+.04}" y="${y+.04}" width=".92" height=".92" rx=".14" fill="${c[1]}"/>`+(g===''?'':ICON[g]?`<svg x="${x+.2}" y="${y+.2}" width=".6" height=".6" viewBox="0 0 24 24" fill="${ink}" color="${ink}">${ICON[g]}</svg>`:`<text x="${x+.5}" y="${y+.52}" font-size="${g.length>1?.36:.52}" fill="${ink}">${g}</text>`)};
 const tree=(x,y,r)=>`<ellipse cx="${x+.1}" cy="${y+.14}" rx="${r}" ry="${r}" fill="#0a3b2a" opacity=".45"/><circle cx="${x}" cy="${y}" r="${r}" fill="#1f7a4d"/><circle cx="${x-r*.25}" cy="${y-r*.3}" r="${r*.6}" fill="#36a368"/>`;
 {let h='<g transform="matrix(0 1 -1 0 12 0)">';
@@ -2496,11 +2537,12 @@ const tree=(x,y,r)=>`<ellipse cx="${x+.1}" cy="${y+.14}" rx="${r}" ry="${r}" fil
  h+='<text transform="translate(10.550 12.600) rotate(100)" font-size=".5" fill="#fff" style="font-weight:400">Toldbodgade</text>';
  const tr=(x,y,q)=>{const[a,b]=turn([x-.5,y-.5]);h+=tree(a+.5,b+.5,q)};
  for(const t of[[1.600,1.700,.34],[6.400,1.700,.3],[6.300,6.300,.36],[1.600,6.200,.32],[11.700,5.700,.36],[16.300,5.700,.32],[11.700,10.200,.34],[16.400,10.300,.32],[2.200,10.400,.6],[.5,11,.42],[4.600,10.200,.38],[7.200,9.300,.45],[9,9,.3],[9.300,1.700,.42],[11,2.600,.34],[13,2.900,.26],[16.800,.3,.48],[14.900,.2,.36],[17.600,1.100,.3]])tr(...t);
- const seen={};PATH.forEach(([x,y],i)=>{if(seen[x+','+y])return;seen[x+','+y]=1;h+=`<g class="cell" data-i="${i}"><title>${F[TRACK[i]][0]}</title>${F[TRACK[i]][0]==='Gangbro'?`<g transform="rotate(${i<30?90:-90} ${x+.5} ${y+.5})">${face(TRACK[i],x,y)}</g>`:face(TRACK[i],x,y)}</g>`});
- h+='<text x="11.500" y="3.360" font-size=".24" fill="#0f1266">Start</text><text x="11.500" y="3.680" font-size=".24" fill="#0f1266">Mål</text>';
+ const seen={};PATH.forEach(([x,y],i)=>{if(seen[x+','+y])return;seen[x+','+y]=1;h+=`<g class="cell" data-i="${i}">${F[TRACK[i]][0]==='Gangbro'?`<g transform="rotate(${i<30?90:-90} ${x+.5} ${y+.5})">${face(TRACK[i],x,y)}</g>`:face(TRACK[i],x,y)}</g>`});
+ h+='<text x="11.500" y="3.520" font-size=".28" fill="#0f1266" data-k="Start">Start</text><rect x="11" y="4.300" width="1" height=".4" fill="#ff4a2b"/><text x="11.500" y="4.510" font-size=".28" fill="#0f1266" data-k="Mål">Mål</text>';
  h+='<g transform="translate(-1.500 4.500)"><rect x="4.350" y="8.850" width="2.300" height="1.300" rx=".3" fill="#0f1266"/><text id="clk" x="5.500" y="9.300" font-size=".4" fill="#ffd93b"></text><text x="5.500" y="9.800" font-size=".25" fill="#fff" id="clk2"></text></g><g id="pcs"></g><g id="die"><g></g><g></g></g>';
  $('board').innerHTML=h;
- $('key').innerHTML=Object.keys(F).filter(k=>F[k][3]&&k!=='start').map(k=>`<svg viewBox="0 0 1 1" aria-hidden="true">${face(k,0,0)}</svg><p><b>${k==='d1'?'Drik':k==='g2'?'Giv væk':F[k][0]}</b>: ${F[k][3]}.</p>`).join('')}
+ }
+const keys=()=>$('key').innerHTML=Object.keys(F).filter(k=>F[k][3]&&k!=='start').map(k=>`<svg viewBox="0 0 1 1" aria-hidden="true">${face(k,0,0)}</svg><p><b>${k==='d1'?tx('Drik'):k==='g2'?tx('Giv væk'):fn(k)}</b>: ${fd(k)}.</p>`).join('');
 const PIPS=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
 // To terninger. Hviler i gården, men kastes hen over hele brættet
 const REST=[[7.150,4.100],[8.850,3.900]], CALM=matchMedia('(prefers-reduced-motion:reduce)');
@@ -2514,7 +2556,7 @@ function throwDice(d){if(CALM.matches||document.hidden){dice(d);return 350/FAST}
   g.animate(P.map(([x,y,r,k,o])=>({transform:at(x,y,r,k),offset:o,easing:'ease-out'})),{duration:T});
   let n=0;const roll=()=>{if(n++<11){face6(g,1+rnd(6));setTimeout(roll,T*.6/11)}else face6(g,d[i])};roll();g.style.transform=at(...REST[i],i?7:-6,1)});
  return T}
-$('board').onclick=e=>{const c=e.target.closest('.cell');if(c){const f=F[TRACK[c.dataset.i]],base={d2:'d1',d3:'d1',g3:'g2',bag:'frem'}[TRACK[c.dataset.i]];note(f[0]+': '+(f[3]||F[base][3])+'.')}else if(e.target.closest('#die')&&!$('act').disabled&&canRoll())roll()};
+$('board').onclick=e=>{const c=e.target.closest('.cell');if(c){const t=TRACK[c.dataset.i],base={d2:'d1',d3:'d1',g3:'g2',bag:'frem'}[t]||t;note(fn(t)+(fd(base)?': '+fd(base)+'.':''))}else if(e.target.closest('#die')&&!$('act').disabled&&canRoll())roll()};
 let noteT;const note=t=>{$('note').textContent=t;clearTimeout(noteT);noteT=setTimeout(()=>render(),4500)};
 
 // ---------- tilstand ----------
@@ -2524,19 +2566,21 @@ let dev=store.get('ks-dev');if(!dev){dev=uid(10);store.set('ks-dev',dev)}
 // Koden i ?rum= bestemmer, hvilket spil man er i
 const Q=new URLSearchParams(location.search), OKCODE=/^[A-Z]{4}$/, rum=(Q.get('rum')||'').toUpperCase(), room=LOCAL?'lokal':OKCODE.test(rum)?rum:'';
 const enter=c=>{c?Q.set('rum',c):Q.delete('rum');location.search=Q.toString()};
-const blank=()=>({v:0,tag:'',phase:'lobby',turn:'',pos:{},skip:{},rules:[],n:2,d:[1,1],used:{},seq:0});
+const VER=8, blank=()=>({v:0,ver:VER,tag:'',phase:'lobby',turn:'',pos:{},skip:{},jail:{},rules:[],n:2,d:[1,1],used:{},seq:0});
 let S=blank(),P={},live=0;
-const load=()=>{S={...blank(),...store.get('ks-s-'+room)};P=store.get('ks-p-'+room)||{}};
+const load=()=>{S={...blank(),...store.get('ks-s-'+room)};if((S.ver||0)<VER)S=blank();P=store.get('ks-p-'+room)||{}};
 const save=()=>{store.set('ks-s-'+room,S);store.set('ks-p-'+room,P)};
 const list=()=>Object.values(P).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1)).map((p,i)=>({...p,c:i%COL.length})).filter(p=>!p.gone);
-const nm=id=>P[id]?.name||'Ukendt', mine=id=>P[id]?.dev===dev, on=()=>LOCAL||live>0;
+const nm=id=>P[id]?.name||tx('Ukendt'), mine=id=>P[id]?.dev===dev, on=()=>LOCAL||live>0;
 const after=id=>{const l=list();if(!l.length)return'';const i=l.findIndex(p=>p.id===id);
  if(i>=0)return l[(i+1)%l.length].id;const t=P[id]?.t||0;return(l.find(p=>p.t>t)||l[0]).id};
-function commit(f){const n=structuredClone(S);f(n);n.v=S.v+1;n.tag=uid(6);S=n;save();send('s',S);render()}
-function take(n){if(n&&(n.v>S.v||(n.v===S.v&&n.tag>S.tag))){S={...blank(),...n};save();render()}}
+function commit(f){const n=structuredClone(S);f(n);n.v=S.v+1;n.tag=uid(6);n.ver=VER;S=n;save();send('s',S);render()}
+let old=false;
+function take(n){if(n&&(n.ver||0)>VER&&!old){old=true;if(Q.get('v')!==String(n.ver)){Q.set('v',n.ver);location.search=Q.toString()}return}
+ if(n&&(n.ver||0)<VER&&n.v>0)return;if(n&&(n.v>S.v||(n.v===S.v&&n.tag>S.tag))){S={...blank(),...n};save();render()}}
 function takeP(p){if(!p?.id||typeof p.name!=='string')return;const o=P[p.id];if(o&&(o.gone||0)>=(p.gone||0)&&o.name===p.name)return;if(o?.gone&&!p.gone)return;
  P[p.id]={id:String(p.id),dev:String(p.dev),name:p.name.slice(0,16),t:+p.t||0,gone:p.gone?1:0};save();render()}
-function addPlayer(name){const last=Math.min(...list().map(p=>S.pos[p.id]||0)),p={id:uid(8),dev,name,t:Date.now()};takeP(p);send('p/'+p.id,p);
+function addPlayer(name){const last=Math.min(...list().map(p=>S.pos[p.id]||0)),p={id:uid(8),dev,name,t:Math.max(Date.now(),...Object.values(P).map(q=>q.t+1))};takeP(p);send('p/'+p.id,p);
  // kommer man til undervejs, starter man ved den bageste
  if((S.phase==='roll'||S.phase==='card')&&last>0&&last<END)commit(o=>{o.pos[p.id]=last})}
 
@@ -2566,46 +2610,49 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)for(const 
 
 // ---------- spillets gang ----------
 const canRoll=()=>S.phase==='roll'&&(mine(S.turn)||!list().some(p=>p.id===S.turn))&&on();
-function fill(x,a){const o=list().filter(p=>p.id!==a);const b=o.length?pick(o).name:'en, du vælger';const m={a:nm(a),b};
- return x.replace(/\{([ab])\}|\[(\d)\]/g,(_,k,d)=>k?m[k]:s(+d))}
-let D={};const deal=t=>{const c=CARDS[t];let u=D[t]||[];if(u.length>=c.length)u=u.slice(-1);const i=pick(c.map((_,i)=>i).filter(i=>!u.includes(i)));D[t]=[...u,i];return c[i]};
-function cardFor(t,a){const T=F[t][0],q=x=>fill(x,a);
- if(t[0]==='d'&&t.length===2)return{t:'drik',T:'Drik '+s(+t[1]),x:q('{a}, det er bare dig. Skål!')};
- if(t[0]==='g'&&t.length===2)return{t:'giv',T:'Giv '+s(+t[1])+' væk',x:q('{a} bestemmer, hvem der drikker. Tårene må gerne deles ud på flere.')};
- if(t==='svar')return{t,T,x:q('{a}: '+deal('svar')+' Svar, eller drik [2].')};
- if(t==='peg')return{t,T,x:q('Tæl til tre, og peg på den, der '+deal('peg')+'. Den, flest peger på, drikker [2].')};
- if(t==='aldrig')return{t,T,x:q('Jeg har aldrig '+deal('aldrig')+'. Har du? Så drik [1].')};
- if(t==='bombe'){const w=deal('bombe');return{t,T,w,x:q('Emne: '+w+'. {a} tænder lunten. Sig én ting, og send bomben videre på telefonen. Den, der har den, når den springer, drikker [3].')}}
- if(t==='vand')return{t,T,x:'Alle drikker et glas vand. Det er en del af spillet.'};
- if(t==='bog')return{t,T,x:q('{a} er på læsesalen og må ikke tale før sin næste tur. En smutter koster [1].'),rule:1};
- if(t==='vask')return{t,T,x:q('{a} har glemt sit vasketøj og sidder næste tur over. Vælg en, der drikker [1] imens.'),skip:1};
- if(t==='frem')return{t,T,x:q('Genvej over gangbroen. {a} går 3 felter frem og gør, hvad det nye felt siger.'),mv:3};
- if(t==='bag')return{t,T,x:q('{a} gik den forkerte vej og drikker [1]. Gå 3 felter tilbage, og gør, hvad det nye felt siger.'),mv:-3};
- if(t==='igen')return{t,T,x:q('{a} får et slag mere.'),again:1};
- if(t==='udp'){const w=deal('udp');return w[0]==='*'?{t,T,x:q(w.slice(1)),rule:1}:{t,T,x:q('{a}: '+w)}}
- if(t==='shot')return{t,T,x:q('{a}: '+deal('shot'))};
- return{t,T,x:q(deal(t)),...(t==='regel'?{rule:1}:{})}}
+// Et kort i spillets tilstand er kun numre og spillere. Teksten laves på hver telefon
+function fill(x,c){const m={a:nm(c.a),b:c.b?nm(c.b):tx('en, du vælger')};return x.replace(/\{([ab])\}|\[(\d)\]/g,(_,k,d)=>k?m[k]:s(+d))}
+function cardText(c){const t=c.t,T=F[t]?fn(t):'',L=(lang==='en'?EN:CARDS)[t],w=L?.[c.i],q=(k,...v)=>fill(tx(k,...v),c);
+ if(t==='vundet'){if(!c.end)return[tx('{0} vinder!',nm(c.a)),q('Hele vejen rundt om kollegiet. Vinderen deler [5] ud, og alle skåler.')];
+  const top=c.list.filter(x=>x[1]===c.list[0][1]).map(x=>nm(x[0]));return[tx('Spillet er slut'),top.length>1?tx('{0} deler førstepladsen. Tak for spillet, og godt nytår!',top.slice(0,-1).join(', ')+tx(' og ')+top.at(-1)):tx('{0} nåede længst og vinder. Tak for spillet, og godt nytår!',top[0]||'')]}
+ if(c.bang)return[tx('Bang!'),fill(tx('{0} holdt bomben og drikker [3].',nm(c.a)),c)];
+ if(/^d\d$/.test(t))return[tx('Drik {0}',s(+t[1])),q('{a}, det er bare dig. Skål!')];
+ if(/^g\d$/.test(t))return[tx('Giv {0} væk',s(+t[1])),q('{a} bestemmer, hvem der drikker. Tårene må gerne deles ud på flere.')];
+ if(c.fail)return[T,q('{a} slog ikke to ens og bliver hos viceværten. Drik [1]. Forsøg tilbage: {0}.',c.left)];
+ const K={vice:'{a} bliver låst inde hos viceværten. Slå to ens, eller tag 5 tåre eller et shot for at komme ud. Efter tre forsøg lukker viceværten døren op.',klage:'Naboen har klaget over støj. {a} ryger direkte til viceværtens lokale og drikker [1].',svar:'{a}: {0} Svar, eller drik [3], og gå 5 felter tilbage.',peg:'Tæl til tre, og peg på den, der {0}. Den, flest peger på, drikker [2].',aldrig:'Jeg har aldrig {0}. Har du? Så drik [1].',bombe:'Emne: {0}. {a} tænder lunten. Sig én ting, og send bomben videre på telefonen. Den, der har den, når den springer, drikker [3].',vand:'Alle drikker et glas vand. Det er en del af spillet.',bog:'{a} er på læsesalen og må ikke tale før sin næste tur. En smutter koster [1].',vask:'{a} har glemt sit vasketøj og sidder næste tur over. Vælg en, der drikker [1] imens.',frem:'Genvej over gangbroen. {a} går 3 felter frem og gør, hvad det nye felt siger.',bag:'{a} gik den forkerte vej og drikker [1]. Gå 3 felter tilbage, og gør, hvad det nye felt siger.',igen:'{a} får et slag mere.'}[t];
+ if(K)return[T,q(K,w)];
+ return[T,fill(t==='shot'||(t==='udp'&&w[0]!=='*')?'{a}: '+w:w.replace(/^\*/,''),c)+(t==='shot'?' '+tx('Siger du nej, går du 5 felter tilbage.'):'')]}
+if(LOCALHOST)window.T={TRACK,EN,CARDS,F,FEN,missing,cardText,set:v=>lang=v};let D={};const deal=t=>{const c=CARDS[t];let u=D[t]||[];if(u.length>=c.length)u=u.slice(-1);const i=pick(c.map((_,i)=>i).filter(i=>!u.includes(i)));D[t]=[...u,i];return i};
+function cardFor(t,a){const o=list().filter(p=>p.id!==a),c={t,a,b:o.length?pick(o).id:''};if(CARDS[t])c.i=deal(t);
+ if(t==='regel'||t==='bog'||(t==='udp'&&CARDS.udp[c.i][0]==='*'))c.rule=1;if(t==='vask')c.skip=1;if(t==='igen')c.again=1;if(t==='vice'||t==='klage')c.jail=1;if(t==='frem')c.mv=3;if(t==='bag')c.mv=-3;return c}
 function roll(){if(!canRoll())return;const a=S.turn,d=[1+rnd(6),1+rnd(6)],n=d[0]+d[1];
- commit(o=>{o.n=n;o.d=d;D=o.used;o.seq++;o.pos[a]=Math.min(END,(o.pos[a]||0)+n);
-  if(o.pos[a]>=END){o.phase='won';o.card={t:'vundet',T:nm(a)+' vinder!',x:'Hele vejen rundt om kollegiet. Vinderen deler '+s(5)+' ud, og alle skåler.'}}
-  else{o.phase='card';o.card=cardFor(TRACK[o.pos[a]],a)}})}
+ commit(o=>{o.n=n;o.d=d;D=o.used;o.seq++;let free=0;
+  // hos viceværten: ud med to ens, eller når tredje forsøg er brugt
+  if(o.jail[a]){if(d[0]!==d[1]&&o.jail[a]<3){o.phase='card';o.card={t:'vice',a,fail:1,left:3-o.jail[a]};o.jail[a]++;return}delete o.jail[a];free=1}
+  o.pos[a]=Math.min(END,(o.pos[a]||0)+n);
+  if(o.pos[a]>=END){o.phase='won';o.card={t:'vundet',a}}
+  else{o.phase='card';o.card=cardFor(TRACK[o.pos[a]],a);if(free)o.card.free=1}})}
 function next(){if(S.phase!=='card')return;commit(o=>{const a=o.turn,c=o.card||{};
   if(c.mv){o.pos[a]=Math.max(0,Math.min(END-1,(o.pos[a]||0)+c.mv));D=o.used;o.card={...cardFor(TRACK[o.pos[a]],a),from:c.mv};return}
-  if(c.rule){o.rules=o.rules.filter(r=>r.by!==a);o.rules.push({by:a,x:c.x});}
-  if(c.skip)o.skip[a]=1;if(!c.again)pass(o);o.phase='roll';o.card=null})}
+  if(c.rule){o.rules=o.rules.filter(r=>r.by!==a);o.rules.push({by:a,c:{t:c.t,a:c.a,b:c.b,i:c.i}});}
+  if(c.jail){o.pos[a]=TRACK.indexOf('vice');o.jail[a]=1}if(c.skip)o.skip[a]=1;if(!c.again)pass(o);o.phase='roll';o.card=null})}
+const TASK=['svar','fit','mus','shot'];
+// nej til en opgave: 5 felter tilbage. Det nye felt tæller ikke, og turen går videre
+function refuse(){if(S.phase==='card'&&TASK.includes(S.card?.t))commit(o=>{o.pos[o.turn]=Math.max(0,(o.pos[o.turn]||0)-5);pass(o);o.phase='roll';o.card=null})}
 function pass(o){let g=0;do{o.turn=after(o.turn);if(!o.skip[o.turn]||g>30)break;delete o.skip[o.turn]}while(++g<40);o.rules=o.rules.filter(r=>r.by!==o.turn)}
-function begin(){if(!list().length)return;commit(o=>{const v=o.seq;Object.assign(o,blank(),{seq:v+1,phase:'roll',turn:pick(list()).id})})}
-function finish(){if(S.phase==='won'||S.phase==='lobby')return;commit(o=>{const l=list().map(p=>[p.name,o.pos[p.id]||0]).sort((a,b)=>b[1]-a[1]),top=l.filter(x=>x[1]===l[0]?.[1]).map(x=>x[0]);
-  o.phase='won';o.rules=[];o.card={t:'vundet',end:1,T:'Spillet er slut',x:(top.length>1?top.slice(0,-1).join(', ')+' og '+top.at(-1)+' deler førstepladsen':(top[0]||'Ingen')+' nåede længst og vinder')+'. Tak for spillet, og godt nytår!',list:l.slice(0,30)}})}
+const upNext=()=>{let id=S.turn,g=0;do id=after(id);while(S.skip[id]&&++g<40);return id};
+function begin(){if(!list().length)return;commit(o=>{const v=o.seq;Object.assign(o,blank(),{seq:v+1,phase:'roll',turn:list()[0].id})})}
+function finish(){if(S.phase==='won'||S.phase==='lobby')return;commit(o=>{const l=list().map(p=>[p.id,o.pos[p.id]||0]).sort((a,b)=>b[1]-a[1]);if(!l.length)return;
+  o.phase='won';o.rules=[];o.card={t:'vundet',end:1,list:l.slice(0,30)}})}
 function light(){if(S.phase==='card'&&S.card?.t==='bombe'&&!S.card.bang)commit(o=>{o.phase='bomb';o.hold=o.turn;o.arb=dev;o.end=Date.now()+(18000+rnd(32000))/FAST})}
 function pas(){if(S.phase==='bomb')commit(o=>{o.hold=after(o.hold)})}
 // den telefon, der tændte lunten, styrer uret. Er den væk, tager de andre over
-setInterval(()=>{if(S.phase==='bomb'&&on()&&Date.now()>S.end+(S.arb===dev?0:7000+rnd(4000)))commit(o=>{o.phase='card';o.card={t:'bombe',bang:1,T:'Bang!',x:nm(o.hold)+' holdt bomben og drikker '+s(3)+'.'}});
+setInterval(()=>{if(S.phase==='bomb'&&on()&&Date.now()>S.end+(S.arb===dev?0:7000+rnd(4000)))commit(o=>{o.phase='card';o.card={t:'bombe',bang:1,a:o.hold}});
  if(S.phase==='bomb'&&tickN++%2===0)beep(900,.05)},300);let tickN=0;
 
 // ---------- visning ----------
 let shown={},lastSeq=null,lastRoom='',banged=0,moving=false,aniT;const FAST=LOCALHOST&&/fast/.test(location.search)?12:1;
-function spots(){const by={};for(const p of list()){const q=(shown[p.id]??0)%END,k=PATH[q].join();(by[k]??=[]).push(p)}
+function spots(){const by={};for(const p of list()){const q=shown[p.id]??0,k=PATH[q].join();(by[k]??=[]).push(p)}
  const out={};for(const k in by){const[x,y]=k.split(',').map(Number),l=by[k],n=l.length,cols=n===1?1:n<=4?2:n<=9?3:4,rows=Math.ceil(n/cols),r=n===1?.36:n<=4?.25:n<=9?.18:.14;
   l.forEach((p,i)=>{const w=cols===1?0:(1.02-2*r)/(cols-1),v=rows===1?0:Math.min(w,(1.02-2*r)/(rows-1));out[p.id]=[x+.5+(i%cols-(cols-1)/2)*w,y+.5+((i/cols|0)-(rows-1)/2)*v,r/.36]})}return out}
 function pieces(){const g=$('pcs'),sp=spots(),NS='http://www.w3.org/2000/svg';
@@ -2624,48 +2671,57 @@ function render(){
  if(S.seq!==lastSeq){lastSeq=S.seq;moving=true;clearTimeout(aniT);aniT=setTimeout(walk,throwDice(S.d))}
  else if(!moving){dice(S.d);if(l.some(p=>shown[p.id]!==undefined&&shown[p.id]!==(S.pos[p.id]||0))){moving=true;clearTimeout(aniT);aniT=setTimeout(walk,0)}else{for(const p of l)shown[p.id]??=S.pos[p.id]||0;pieces()}}
  const lob=S.phase==='lobby';
- $('who').textContent=!room?'':!l.length?'Ingen spillere endnu':lob?l.length+(l.length===1?' spiller er klar':' spillere er klar'):me&&!LOCAL&&l.filter(p=>p.dev===dev).length<2?'Din tur':turn+' har tur';
- const r=S.rules.at(-1);$('note').textContent=!room?'':!on()?'Forbinder til de andre telefoner...':r&&!lob?'Gælder nu: '+r.x:'';
+ const W=!room?'':!l.length?tx('Ingen spillere endnu'):lob?tx(l.length===1?'{0} spiller er klar':'{0} spillere er klar',l.length):me&&!LOCAL&&l.filter(p=>p.dev===dev).length<2?tx('Din tur'):tx('{0} har tur',turn);
+ $('who').textContent=!lob&&S.phase!=='won'&&l.length>1&&upNext()!==S.turn?tx('{0}. Næste er {1}',W,nm(upNext())):W;
+ const r=S.rules.at(-1);$('note').textContent=!room?'':!on()?tx('Forbinder til de andre telefoner...'):r?.c&&!lob?tx('Gælder nu: {0}',cardText(r.c)[1]):'';
  const b=$('act');b.disabled=!on();b.hidden=false;
- if(!has){b.textContent=room?'Hop ind i spillet':'Lav eller find et spil';b.disabled=false;b.onclick=()=>open(true)}
- else if(lob){b.textContent='Start spillet';b.onclick=begin}
- else if(canRoll()){b.textContent='Slå med terningerne';b.disabled=moving||!on();b.onclick=roll}
- else if(S.phase==='roll'){b.textContent='Venter på '+turn;b.disabled=true}
- else if(moving){b.textContent=turn+' rykker';b.disabled=true}
- else{b.textContent='Se kortet';b.onclick=()=>{hid='';render()}}
+ if(!has){b.textContent=tx(room?'Hop ind i spillet':'Lav eller find et spil');b.disabled=false;b.onclick=()=>open(true)}
+ else if(lob){b.textContent=tx('Start spillet');b.onclick=begin}
+ else if(canRoll()){b.textContent=tx(S.jail[S.turn]?'Slå to ens':'Slå med terningerne');b.disabled=moving||!on();b.onclick=roll}
+ else if(S.phase==='roll'){b.textContent=tx('Venter på {0}',turn);b.disabled=true}
+ else if(moving){b.textContent=tx('{0} rykker',turn);b.disabled=true}
+ else{b.textContent=tx('Se kortet');b.onclick=()=>{hid='';render()}}
+ const inn=canRoll()&&S.jail[S.turn]&&!moving;$('bail').hidden=!inn;$('bail').textContent=tx('Køb dig fri: 5 tåre eller et shot');$('bail').onclick=()=>{if(canRoll()&&S.jail[S.turn])commit(o=>{delete o.jail[o.turn]})};
  // kort
  const c=S.card,show=(S.phase==='card'||S.phase==='won'||S.phase==='bomb')&&c&&!moving&&$('lobby').hidden&&hid!==S.v,el=$('card');
  if(show){el.dataset.t=c.t;const k=S.seq+S.phase+(c.bang||'');if(k!==cardKey||el.hidden){cardKey=k;el.hidden=true;void el.offsetWidth;el.hidden=false;if(S.phase==='won'||c.bang)party()}
-  const go=$('cgo'),sk=$('cskip');sk.hidden=true;go.hidden=false;go.disabled=!on();$('cwho').textContent=S.phase==='won'?'':c.from?turn+' gik '+Math.abs(c.from)+(c.from>0?' frem':' tilbage'):turn+' slog '+S.d.join(' + ')+' = '+S.n;
-  if(S.phase==='bomb'){const h=mine(S.hold);$('cwho').textContent='Emne: '+c.w;$('ctitle').textContent=nm(S.hold)+' har bomben';$('ctext').textContent=h?'Sig én ting, og send den videre!':'Hold øje. Den kommer måske til dig.';go.hidden=!h;go.textContent='Sagt! Send videre';go.onclick=pas}
-  else{$('ctitle').textContent=c.T;$('ctext').textContent=c.x;
-   const f=S.phase==='won'?begin:c.t==='bombe'&&!c.bang?light:next,tx=S.phase==='won'?'Spil igen':f===light?'Tænd lunten':c.mv?'Ryk brikken':'Færdig';
-   if(me||S.phase==='won'){go.textContent=tx;go.onclick=f}else{go.disabled=true;go.textContent='Venter på '+turn}
-   if(S.phase==='won'){sk.hidden=false;sk.textContent='Tilføj eller fjern spillere';sk.onclick=()=>open(true)}}
-  const rk=(S.phase==='won'&&c.list)||[];$('rank').replaceChildren(...rk.map(([n,q])=>{const li=document.createElement('li');li.textContent=n+', felt '+q;return li}))
+  const go=$('cgo'),sk=$('cskip');sk.hidden=true;go.hidden=false;go.disabled=!on();$('cwho').textContent=S.phase==='won'?'':c.from?tx(c.from>0?'{0} gik {1} frem':'{0} gik {1} tilbage',turn,Math.abs(c.from)):tx(c.free?'{0} er fri og slog {1}':'{0} slog {1}',turn,S.d.join(' + ')+' = '+S.n);const[CT,CX]=cardText(c);
+  if(S.phase==='bomb'){const h=mine(S.hold);$('cwho').textContent=tx('Emne: {0}',(lang==='en'?EN:CARDS).bombe[c.i]);$('ctitle').textContent=tx('{0} har bomben',nm(S.hold));$('ctext').textContent=tx(h?'Sig én ting, og send den videre!':'Hold øje. Den kommer måske til dig.');go.hidden=!h;go.textContent=tx('Sagt! Send videre');go.onclick=pas}
+  else{$('ctitle').textContent=CT;$('ctext').textContent=CX;
+   const f=S.phase==='won'?begin:c.t==='bombe'&&!c.bang?light:next,lab=S.phase==='won'?'Spil igen':f===light?'Tænd lunten':c.mv?'Ryk brikken':'Færdig';
+   if(me||S.phase==='won'){go.textContent=tx(lab);go.onclick=f;if(S.phase==='card'&&TASK.includes(c.t)){sk.hidden=false;sk.textContent=tx('Spring over: 5 felter tilbage');sk.onclick=refuse}}else{go.disabled=true;go.textContent=tx('Venter på {0}',turn)}
+   if(S.phase==='won'){sk.hidden=false;sk.textContent=tx('Tilføj eller fjern spillere');sk.onclick=()=>open(true)}}
+  const rk=(S.phase==='won'&&c.list)||[];$('rank').replaceChildren(...rk.map(([n,q])=>{const li=document.createElement('li');li.textContent=tx('{0}, felt {1}',nm(n),q);return li}))
   if(c.bang&&banged!==S.seq){banged=S.seq;bang()}}
  else el.hidden=true;
  // lobby
  
- $('ltitle').textContent=LOCAL?'Hvem er med?':has?'Spillere':'Hvad hedder du?';$('name').placeholder=has||LOCAL?(LOCAL?'Skriv et navn':'Tilføj en uden telefon'):'Dit navn';$('jbtn').textContent=has||LOCAL?'Tilføj':'Hop ind';
- $('share').style.display=LOCAL||!has?'none':'grid';$('close').hidden=!has;$('fresh').style.display=room?'none':'grid';$('room').style.display=room?'grid':'none';$('leave').hidden=LOCAL;$('head').textContent=LOCAL||!room?'Kollegiespillet':'Kode '+room;$('bigcode').textContent=room;
- const alone=!l.some(p=>p.dev!==dev),own=store.get('ks-own')===room;$('hint').hidden=LOCAL||(has&&(own||!alone));$('hint').textContent=!has?'Du kommer med i spillet med koden '+room+' og styrer din egen brik.':'Du er den eneste i spil '+room+' lige nu. Tjek, at koden er rigtig.';$('ctl').style.display=lob?'none':'grid';$('finish').hidden=S.phase==='won';
- const pk=JSON.stringify([l,S.turn,S.pos,S.phase]);if(pk!==pplKey){pplKey=pk;$('ppl').replaceChildren(...l.map(p=>{const li=document.createElement('li'),i=document.createElement('i'),n=document.createElement('span'),x=document.createElement('button');
-  i.textContent=[...p.name].slice(0,2).join('');i.style.background=COL[p.c];i.style.color=fg(COL[p.c]);n.textContent=p.name+(lob?'':', felt '+(S.pos[p.id]||0)+' af '+END);
-  x.textContent='Fjern';x.setAttribute('aria-label','Fjern '+p.name);x.onclick=()=>{if(x.dataset.ok){const q={...p,gone:1};if(S.phase==='bomb'&&S.hold===p.id&&S.turn!==p.id)pas();if(S.turn===p.id&&S.phase!=='won'&&S.phase!=='lobby')commit(o=>{pass(o);o.phase='roll';o.card=null});takeP(q);send('p/'+p.id,q)}else{x.dataset.ok=1;x.textContent='Sikker?'}};
+ $('ltitle').textContent=tx(LOCAL?'Hvem er med?':has?'Spillere':'Hvad hedder du?');$('name').placeholder=tx(LOCAL?'Skriv et navn':has?'Tilføj en uden telefon':'Dit navn');$('jbtn').textContent=tx(has||LOCAL?'Tilføj':'Hop ind');
+ $('share').style.display=LOCAL||!has?'none':'grid';$('close').hidden=!has;$('fresh').style.display=room?'none':'grid';$('room').style.display=room?'grid':'none';$('leave').hidden=LOCAL;$('head').textContent=LOCAL||!room?'Kollegiespillet':tx('Kode {0}',room);$('bigcode').textContent=room;
+ const alone=!l.some(p=>p.dev!==dev),own=store.get('ks-own')===room;$('hint').hidden=LOCAL||(has&&(own||!alone));$('hint').textContent=tx(!has?'Du kommer med i spillet med koden {0} og styrer din egen brik.':'Du er den eneste i spil {0} lige nu. Tjek, at koden er rigtig.',room);$('ctl').style.display=lob?'none':'grid';$('finish').hidden=S.phase==='won';
+ const pk=JSON.stringify([lang,l,S.turn,S.pos,S.phase]);if(pk!==pplKey){pplKey=pk;$('ppl').replaceChildren(...l.map((p,k)=>{const li=document.createElement('li'),i=document.createElement('i'),n=document.createElement('span'),x=document.createElement('button');
+  i.textContent=[...p.name].slice(0,2).join('');i.style.background=COL[p.c];i.style.color=fg(COL[p.c]);n.textContent=(k+1)+'. '+(lob?p.name:tx(p.id===S.turn&&S.phase!=='won'?'{0} har tur, felt {1} af {2}':'{0}, felt {1} af {2}',p.name,S.pos[p.id]||0,END));
+  x.textContent=tx('Fjern');x.setAttribute('aria-label',tx('Fjern {0}',p.name));x.onclick=()=>{if(x.dataset.ok){const q={...p,gone:1};if(S.phase==='bomb'&&S.hold===p.id&&S.turn!==p.id)pas();if(S.turn===p.id&&S.phase!=='won'&&S.phase!=='lobby')commit(o=>{pass(o);o.phase='roll';o.card=null});takeP(q);send('p/'+p.id,q)}else{x.dataset.ok=1;x.textContent=tx('Sikker?')}};
   li.append(i,n,x);return li}))}}
 let pplKey='',hid='';
 function open(o){$('lobby').hidden=!o;if(o){$('lobby').scrollTop=0;if(room&&!LOCAL){const u=location.origin+location.pathname+'?rum='+room;$('url').textContent=u;const q=qrcode(0,'M');q.addData(u);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x} ${y}h1v1h-1z`;$('qr').setAttribute('viewBox',`-2 -2 ${n+4} ${n+4}`);$('qr').innerHTML=`<path d="M-2-2h${n+4}v${n+4}h-${n+4}z" fill="#fff"/><path d="${d}" fill="#0f1266" shape-rendering="crispEdges"/>`}}render()}
+// sprog: gælder kun denne telefon
+const relang=[];{const skip='#who,#note,#bail,#ctitle,#ctext,#cwho,#act,#cgo,#cskip,#ltitle,#hint,#jbtn,#head,#bigcode,#url,#key,#ppl,#rank,#clk,#clk2,#again,#finish,#reset,.lang,script,canvas,#pcs,#die';
+ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode()){const n=w.currentNode,k=n.data.trim();if(k&&/[a-zæøå]/i.test(k)&&!n.parentElement.closest(skip))relang.push(()=>n.data=tx(k))}
+ for(const e of document.querySelectorAll('[aria-label],[placeholder]'))for(const a of['aria-label','placeholder']){const k=e.getAttribute(a);if(k&&!e.closest('.lang')&&e.id!=='name')relang.push(()=>e.setAttribute(a,tx(k)))}
+ relang.push(()=>$('name').setAttribute('aria-label',tx('Navn')))}
+function setLang(v){lang=v;store.set('ks-lang',v);document.documentElement.lang=v;relang.forEach(f=>f());keys();for(const b of document.querySelectorAll('.lang')){b.textContent=v==='en'?'Dansk':'English';b.lang=v==='en'?'da':'en'}clock();render()}
+for(const b of document.querySelectorAll('.lang'))b.onclick=()=>setLang(lang==='en'?'da':'en');
 $('menu').onclick=()=>open(true);$('close').onclick=()=>open(false);
 $('create').onclick=()=>{const c=[...crypto.getRandomValues(new Uint8Array(4))].map(b=>'ABCDEFGHJKLMNPRSTUVX'[b%20]).join('');store.set('ks-own',c);enter(c)};
 $('codeform').onsubmit=e=>{e.preventDefault();const c=$('code').value.trim().toUpperCase();$('codeerr').hidden=OKCODE.test(c);if(OKCODE.test(c))enter(c)};
 $('leave').onclick=()=>enter('');
-{const last=store.get('ks-last');if(room&&!LOCAL)store.set('ks-last',room);else if(OKCODE.test(last||'')){$('again').hidden=false;$('again').textContent='Tilbage til spil '+last;$('again').onclick=()=>enter(last)}}
+{const last=store.get('ks-last');if(room&&!LOCAL)store.set('ks-last',room);else if(OKCODE.test(last||'')){$('again').hidden=false;relang.push(()=>$('again').textContent=tx('Tilbage til spil {0}',last));$('again').onclick=()=>enter(last)}}
 $('join').onsubmit=e=>{e.preventDefault();const v=$('name').value.trim();if(!v)return;const first=!list().some(p=>p.dev===dev);addPlayer(v);$('name').value='';$('name').blur();if(first&&!LOCAL&&S.phase!=='lobby')open(false)};
-const twice=(id,t,f)=>{const b=$(id);let tm;b.onclick=()=>{clearTimeout(tm);if(b.dataset.ok){b.dataset.ok='';b.textContent=t;open(false);f()}else{b.dataset.ok=1;b.textContent='Tryk igen: gælder alle';tm=setTimeout(()=>{b.dataset.ok='';b.textContent=t},4000)}}};
+const twice=(id,k,f)=>{const b=$(id),rs=()=>{b.dataset.ok='';b.textContent=tx(k)};let tm;relang.push(rs);b.onclick=()=>{clearTimeout(tm);if(b.dataset.ok){rs();open(false);f()}else{b.dataset.ok=1;b.textContent=tx('Tryk igen: gælder alle');tm=setTimeout(rs,4000)}}};
 twice('reset','Start forfra',begin);twice('finish','Slut spillet',finish);
 $('copy').onclick=async()=>{const u=$('url').textContent;try{if(navigator.share){await navigator.share({title:'Kollegiespillet',url:u});return}}catch(e){if(e.name==='AbortError')return}
- try{await navigator.clipboard.writeText(u);$('copy').textContent='Linket er kopieret'}catch{$('copy').textContent='Hold på linket for at kopiere det'}setTimeout(()=>$('copy').textContent='Send linket',2500)};
+ try{await navigator.clipboard.writeText(u);$('copy').textContent=tx('Linket er kopieret')}catch{$('copy').textContent=tx('Hold på linket for at kopiere det')}setTimeout(()=>$('copy').textContent=tx('Send linket'),2500)};
 
 // ---------- lyd, konfetti og ur ----------
 let ac;addEventListener('pointerdown',()=>{try{ac??=new(window.AudioContext||webkitAudioContext)();ac.resume()}catch{}});
@@ -2676,14 +2732,14 @@ function party(n=140){if(matchMedia('(prefers-reduced-motion:reduce)').matches||
  for(let i=0;i<n;i++)ps.push({x:cv.width/2,y:cv.height*.45,vx:(Math.random()-.5)*16,vy:-Math.random()*15-3,r:Math.random()*6,c:C[i%4],l:170});if(idle)requestAnimationFrame(step)}
 function step(){cx.clearRect(0,0,cv.width,cv.height);ps=ps.filter(p=>p.l-->0&&p.y<cv.height+20);for(const p of ps){p.x+=p.vx;p.y+=p.vy;p.vy+=.28;p.vx*=.985;p.r+=.14;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-6,-4,12,8*Math.abs(Math.cos(p.r))+1);cx.restore()}if(ps.length)requestAnimationFrame(step)}
 let was=Date.now()<MID;const p2=n=>String(n).padStart(2,'0');
-function clock(){const d=Math.max(0,Math.ceil((MID-Date.now())/1000));$('clk').textContent=d?p2(d/3600|0)+':'+p2((d/60|0)%60)+':'+p2(d%60):'2027';$('clk2').textContent=d?'til midnat':'Godt nytår';
+function clock(){const d=Math.max(0,Math.ceil((MID-Date.now())/1000));$('clk').textContent=d?p2(d/3600|0)+':'+p2((d/60|0)%60)+':'+p2(d%60):'2027';$('clk2').textContent=tx(d?'til midnat':'Godt nytår');
  if(was&&!d){was=false;$('mid').hidden=false;party(260);setTimeout(party,900);setTimeout(party,1800)}}
 $('mclose').onclick=()=>$('mid').hidden=true;setInterval(clock,1000);clock();
 try{navigator.wakeLock?.request('screen').catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.wakeLock?.request('screen').catch(()=>{})})}catch{}
 
-load();
+load();setLang(lang);
 open(!list().some(p=>p.dev===dev));
-connect().catch(()=>note('Kunne ikke hente forbindelsen. Genindlæs siden.'));
+connect().catch(()=>note(tx('Kunne ikke hente forbindelsen. Genindlæs siden.')));
 }
 </script>
 </body>
