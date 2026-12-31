@@ -14,6 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm i --no-save playwright-core@1.50.0
+      - name: Vent på, at den nye version er ude
+        run: for i in $(seq 40); do curl -s "https://noahsindlev01.github.io/pfa-braetspil/?$RANDOM$i" | cmp -s - index.html && exit 0; sleep 5; done; exit 1
       - run: node test/live.js
         env:
           BASE: https://noahsindlev01.github.io/pfa-braetspil/

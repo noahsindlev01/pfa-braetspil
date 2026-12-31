@@ -79,12 +79,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index
 <section class="sheet" id="card" aria-live="polite" hidden><p id="cwho"></p><h2 id="ctitle"></h2><p id="ctext"></p><ol id="rank"></ol><button class="go" id="cgo"></button><button class="link" id="cskip" hidden></button></section>
 
 <section class="sheet" id="lobby" role="dialog" aria-label="Spillere og menu" hidden>
- <div id="fresh"><h2>Nytår på kollegiet</h2><p style="margin:10px 0 14px">Alle spiller med fra hver sin telefon på det samme bræt. Lav et spil, og send linket til de andre.</p><button class="go" id="create">Lav et fælles spil</button></div>
  <div id="room" style="display:grid;gap:12px">
   <h2 id="ltitle"></h2>
   <form id="join"><input id="name" maxlength="16" autocomplete="off" enterkeyhint="done" aria-label="Navn"><button id="jbtn">Hop ind</button></form>
+  <p id="hint">Du kommer med i det samme spil som alle de andre og styrer din egen brik.</p>
   <ul id="ppl"></ul>
-  <div id="share" style="display:grid;gap:8px"><h3>Få de andre med</h3><p>Lad dem scanne koden, eller send linket.</p><svg id="qr" role="img" aria-label="QR-kode til spillet"></svg><p id="url"></p><button id="copy">Send linket</button></div>
+  <div id="share" style="display:grid;gap:8px"><h3>Få de andre med</h3><p>Lad dem scanne koden, eller send linket. Alle lander i det samme spil.</p><svg id="qr" role="img" aria-label="QR-kode til spillet"></svg><p id="url"></p><button id="copy">Send linket</button></div>
   <button class="go" id="close">Til brættet</button>
   <div class="two" id="ctl"><button id="finish">Slut spillet</button><button id="reset">Start forfra</button></div>
   <h3>Sådan spiller I</h3>
@@ -2500,7 +2500,8 @@ let noteT;const note=t=>{$('note').textContent=t;clearTimeout(noteT);noteT=setTi
 const COL=['#ff4a2b','#ffd93b','#8fe3b0','#ffb3d4','#14188f','#ffffff','#ff9a3d','#7b2fbe','#00b8a9','#8c1c3c','#7cc4ff','#5c4a3d','#c6ff4a','#1a1a1a'];
 const fg=c=>{const n=parseInt(c.slice(1),16);return((n>>16)*299+(n>>8&255)*587+(n&255)*114)/1000>140?'#0f1266':'#fff'};
 let dev=store.get('ks-dev');if(!dev){dev=uid(10);store.set('ks-dev',dev)}
-let room=LOCAL?'lokal':/^#[a-z0-9]{12}$/.test(location.hash)?location.hash.slice(1):'';
+// Alle, der åbner siden, er i samme spil. ?rum= bruges kun til test
+const rum=new URLSearchParams(location.search).get('rum'), room=LOCAL?'lokal':rum||'kollegiet-nytaar-2026';
 const blank=()=>({v:0,tag:'',phase:'lobby',turn:'',pos:{},skip:{},rules:[],n:1,seq:0});
 let S=blank(),P={},live=0;
 const load=()=>{S={...blank(),...store.get('ks-s-'+room)};P=store.get('ks-p-'+room)||{}};
@@ -2623,23 +2624,21 @@ function render(){
   if(c.bang&&banged!==S.seq){banged=S.seq;bang()}}
  else el.hidden=true;
  // lobby
- $('fresh').hidden=!!room;$('room').style.display=room?'grid':'none';
+ 
  $('ltitle').textContent=LOCAL?'Hvem er med?':has?'Spillere':'Hvad hedder du?';$('name').placeholder=has||LOCAL?(LOCAL?'Skriv et navn':'Tilføj en uden telefon'):'Dit navn';$('jbtn').textContent=has||LOCAL?'Tilføj':'Hop ind';
- $('share').style.display=LOCAL||!has?'none':'grid';$('close').hidden=!has;$('ctl').style.display=lob?'none':'grid';$('finish').hidden=S.phase==='won';
+ $('share').style.display=LOCAL||!has?'none':'grid';$('close').hidden=!has;$('hint').hidden=LOCAL||has;$('ctl').style.display=lob?'none':'grid';$('finish').hidden=S.phase==='won';
  const pk=JSON.stringify([l,S.turn,S.pos,S.phase]);if(pk!==pplKey){pplKey=pk;$('ppl').replaceChildren(...l.map(p=>{const li=document.createElement('li'),i=document.createElement('i'),n=document.createElement('span'),x=document.createElement('button');
   i.textContent=[...p.name].slice(0,2).join('');i.style.background=COL[p.c];i.style.color=fg(COL[p.c]);n.textContent=p.name+(lob?'':', felt '+(S.pos[p.id]||0)+' af '+END);
   x.textContent='Fjern';x.setAttribute('aria-label','Fjern '+p.name);x.onclick=()=>{if(x.dataset.ok){const q={...p,gone:1};if(S.phase==='bomb'&&S.hold===p.id&&S.turn!==p.id)pas();if(S.turn===p.id&&S.phase!=='won'&&S.phase!=='lobby')commit(o=>{pass(o);o.phase='roll';o.card=null});takeP(q);send('p/'+p.id,q)}else{x.dataset.ok=1;x.textContent='Sikker?'}};
   li.append(i,n,x);return li}))}}
 let pplKey='',hid='';
-function open(o){$('lobby').hidden=!o;if(o){$('lobby').scrollTop=0;if(room&&!LOCAL){const u=location.href.split('#')[0]+'#'+room;$('url').textContent=u;const q=qrcode(0,'M');q.addData(u);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x} ${y}h1v1h-1z`;$('qr').setAttribute('viewBox',`-2 -2 ${n+4} ${n+4}`);$('qr').innerHTML=`<path d="M-2-2h${n+4}v${n+4}h-${n+4}z" fill="#fff"/><path d="${d}" fill="#0f1266" shape-rendering="crispEdges"/>`}}render()}
+function open(o){$('lobby').hidden=!o;if(o){$('lobby').scrollTop=0;if(room&&!LOCAL){const u=location.origin+location.pathname+(rum?location.search:'');$('url').textContent=u;const q=qrcode(0,'M');q.addData(u);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x} ${y}h1v1h-1z`;$('qr').setAttribute('viewBox',`-2 -2 ${n+4} ${n+4}`);$('qr').innerHTML=`<path d="M-2-2h${n+4}v${n+4}h-${n+4}z" fill="#fff"/><path d="${d}" fill="#0f1266" shape-rendering="crispEdges"/>`}}render()}
 $('menu').onclick=()=>open(true);$('close').onclick=()=>open(false);
-$('create').onclick=()=>{room=uid(12);history.replaceState(null,'','#'+room);load();open(true);connect().catch(()=>note('Kunne ikke hente forbindelsen. Genindlæs siden.'));$('name').focus()};
 $('join').onsubmit=e=>{e.preventDefault();const v=$('name').value.trim();if(!v)return;const first=!list().some(p=>p.dev===dev);addPlayer(v);$('name').value='';$('name').blur();if(first&&!LOCAL&&S.phase!=='lobby')open(false)};
 const twice=(id,t,f)=>{const b=$(id);let tm;b.onclick=()=>{clearTimeout(tm);if(b.dataset.ok){b.dataset.ok='';b.textContent=t;open(false);f()}else{b.dataset.ok=1;b.textContent='Tryk igen: gælder alle';tm=setTimeout(()=>{b.dataset.ok='';b.textContent=t},4000)}}};
 twice('reset','Start forfra',begin);twice('finish','Slut spillet',finish);
 $('copy').onclick=async()=>{const u=$('url').textContent;try{if(navigator.share){await navigator.share({title:'Kollegiespillet',url:u});return}}catch(e){if(e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(u);$('copy').textContent='Linket er kopieret'}catch{$('copy').textContent='Hold på linket for at kopiere det'}setTimeout(()=>$('copy').textContent='Send linket',2500)};
-addEventListener('hashchange',()=>location.reload());
 
 // ---------- lyd, konfetti og ur ----------
 let ac;addEventListener('pointerdown',()=>{try{ac??=new(window.AudioContext||webkitAudioContext)();ac.resume()}catch{}});
@@ -2655,7 +2654,7 @@ function clock(){const d=Math.max(0,Math.ceil((MID-Date.now())/1000));$('clk').t
 $('mclose').onclick=()=>$('mid').hidden=true;setInterval(clock,1000);clock();
 try{navigator.wakeLock?.request('screen').catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.wakeLock?.request('screen').catch(()=>{})})}catch{}
 
-if(room)load();
+load();
 open(!list().some(p=>p.dev===dev));
 connect().catch(()=>note('Kunne ikke hente forbindelsen. Genindlæs siden.'));
 }
