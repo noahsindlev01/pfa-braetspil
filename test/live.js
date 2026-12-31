@@ -9,7 +9,7 @@ for(const only of process.env.BASE?['']:['','emqx','hivemq']){
  const a=await pg();await a.goto(base+(process.env.BASE?'':'?live'+(only?'&only='+only:'')));await a.click('#create');const url=a.url(),ps=[a,await pg(),await pg()];
  for(const p of ps.slice(1))await p.goto(url);
  for(const[i,p]of ps.entries()){await p.fill('#name','Test'+i);await p.click('#jbtn')}
- await W(6000);const n=await Promise.all(ps.map(p=>p.locator('#ppl li').count()));
+ const t0=Date.now();let n;do{await W(500);n=await Promise.all(ps.map(p=>p.locator('#ppl li').count()))}while(!n.every(x=>x===3)&&Date.now()-t0<30000);console.log('alle samlet efter',(Date.now()-t0)/1000,'s, status:',await Promise.all(ps.map(p=>p.textContent('#note'))));
  for(const p of ps)await p.click('#close');
  let ok=n.every(x=>x===3);
  if(ok){await ps[1].click('#act');await W(2500);const r=[];for(const p of ps)if((await p.textContent('#act'))==='Slå med terningen')r.push(p);

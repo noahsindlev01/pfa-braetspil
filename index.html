@@ -2520,6 +2520,8 @@ async function connect(){
   c.on('message',async(t,m)=>{const sub=t.slice(topic.length+1);try{const[a,b]=m.toString().split('.');
    const o=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u8(a),additionalData:te.encode(sub)},key,u8(b))));
    if(sub==='s'){seen.s=Math.max(seen.s||0,o.v);take(o)}else if(sub==='p/'+o.id){seen[sub]=o.gone?1:0;takeP(o)}}catch{}})}}
+// send jævnligt egne brikker og, hvis man har tur, spillets stand igen, så en tabt besked retter sig selv
+if(!LOCAL)setInterval(()=>{if(document.hidden)return;for(const p of Object.values(P))if(p.dev===dev)send('p/'+p.id,p);if(S.v&&mine(S.turn))send('s',S)},9000+rnd(5000));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)for(const c of cl)if(!c.connected)c.reconnect()});
 
 // ---------- spillets gang ----------
